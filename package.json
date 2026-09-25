@@ -1,0 +1,27 @@
+{
+  "name": "devbay-time",
+  "version": "0.1.0",
+  "description": "Unofficial CLI for reporting time to Developers Bay (BOX) via their GraphQL API",
+  "type": "module",
+  "bin": {
+    "devbay": "bin/devbay.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "developers bay",
+    "time report",
+    "tidrapport",
+    "cli"
+  ],
+  "author": "Markus Thiel",
+  "license": "MIT"
+}
