@@ -27,10 +27,12 @@ export const UPDATE_TIME_REPORT = `mutation UpdateTimeReport($id: ID!, $input: U
   updateTimeReport(id: $id, input: $input) { ${REPORT_FIELDS} }
 }`;
 
-export class ApiError extends Error {}
+import { DevbayError } from './core.js';
+
+export class ApiError extends DevbayError {}
 
 export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalThis.fetch }) {
-  if (!token) throw new ApiError('No API token. Run "devbay login" or set DEVBAY_TOKEN.');
+  if (!token) throw new ApiError('NO_TOKEN', 'No API token. Run "devbay login" or set DEVBAY_TOKEN.');
 
   async function gql(query, variables = {}) {
     let res;
@@ -45,20 +47,20 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
         body: JSON.stringify({ query, variables }),
       });
     } catch (err) {
-      throw new ApiError(`Could not reach ${url}: ${err.message}`);
+      throw new ApiError('NETWORK', `Could not reach ${url}: ${err.message}`);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new ApiError('The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under "API, create token" and run "devbay login".');
+      throw new ApiError('AUTH', 'The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under "API, create token" and run "devbay login".');
     }
     let body;
     try {
       body = await res.json();
     } catch {
-      throw new ApiError(`Unexpected response from API (HTTP ${res.status})`);
+      throw new ApiError('API', `Unexpected response from API (HTTP ${res.status})`);
     }
     if (!res.ok || body.errors) {
       const msg = body.errors ? body.errors.map((e) => e.message).join('; ') : `HTTP ${res.status}`;
-      throw new ApiError(`API error: ${msg}`);
+      throw new ApiError('API', `API error: ${msg}`);
     }
     return body.data;
   }
@@ -84,7 +86,7 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
 
     async getReport(id) {
       const data = await gql(GET_TIME_REPORT, { id: String(id) });
-      if (!data.timeReport) throw new ApiError(`Time report ${id} not found`);
+      if (!data.timeReport) throw new ApiError('NOT_FOUND', `Time report ${id} not found`);
       return data.timeReport;
     },
 

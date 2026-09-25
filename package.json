@@ -1,7 +1,7 @@
 {
   "name": "devbay-time",
   "version": "0.1.0",
-  "description": "Unofficial CLI for reporting time to Developers Bay (BOX) via their GraphQL API",
+  "description": "Unofficial CLI and MCP server for reporting time to Developers Bay (BOX)",
   "type": "module",
   "bin": {
     "devbay": "bin/devbay.js"
@@ -11,7 +11,7 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=18"
@@ -20,7 +20,9 @@
     "developers bay",
     "time report",
     "tidrapport",
-    "cli"
+    "cli",
+    "mcp",
+    "mcp-server"
   ],
   "author": "Markus Thiel",
   "license": "MIT"

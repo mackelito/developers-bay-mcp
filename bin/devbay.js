@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
-import { createClient, ApiError } from '../src/api.js';
-import { readConfig, writeConfig, clearConfig, resolveSettings, configPath } from '../src/config.js';
+import { createClient } from '../src/api.js';
+import { readConfig, writeConfig, clearConfig, resolveSettings } from '../src/config.js';
+import { parseHours, parseDate, parseMonth } from '../src/lib.js';
 import {
-  parseHours, parseDate, parseMonth, formatHours, apiHoursToMinutes, buildUpdate,
-  weekDates, monthDates, addDays, toISODate, isWeekend, isWorkday, holidayName, fromISODate, WEEKDAYS,
-} from '../src/lib.js';
+  DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
+  weekChanges, monthChanges, planChanges, savePlans, describePlans,
+} from '../src/core.js';
 
 const HELP = `devbay – report time to Developers Bay (BOX) from the terminal
 
@@ -18,6 +19,7 @@ Usage:
   devbay set <date> <hours> [comment]  Set hours for a day, e.g. "devbay set today 8"
   devbay week [hours]                  Fill empty workdays Mon–Fri this week (default 8h)
   devbay fill [YYYY-MM] [hours]        Fill empty workdays in a month up to today (default 8h)
+  devbay mcp                           Run as an MCP server (stdio) for AI assistants
 
 Dates:  today | yesterday | YYYY-MM-DD | MM-DD | DD
 Hours:  8 | 7.5 | 7,5 | 7:30 | 7h30
@@ -26,6 +28,7 @@ Options:
   -n, --dry-run        Show what would change, don't save
   -y, --yes            Don't ask for confirmation
   -r, --report <id>    Use a specific time report (if you have several per month)
+      --json           Machine-readable output (writes need --yes or --dry-run)
       --overwrite      week/fill: also overwrite days that already have hours
       --last           week: use last week instead of this week
       --to-end         fill: fill the whole month, not just up to today
@@ -35,33 +38,45 @@ Options:
 Environment:
   DEVBAY_TOKEN         API token (overrides the saved one)
   DEVBAY_API_URL       Override the GraphQL endpoint
+
+Exit codes: 0 ok · 1 error · 2 aborted by user
 `;
 
-const { values: opts, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    'dry-run': { type: 'boolean', short: 'n' },
-    yes: { type: 'boolean', short: 'y' },
-    report: { type: 'string', short: 'r' },
-    overwrite: { type: 'boolean' },
-    last: { type: 'boolean' },
-    'to-end': { type: 'boolean' },
-    'no-holidays': { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
-  },
-});
+let opts, positionals;
+try {
+  ({ values: opts, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      'dry-run': { type: 'boolean', short: 'n' },
+      yes: { type: 'boolean', short: 'y' },
+      report: { type: 'string', short: 'r' },
+      json: { type: 'boolean' },
+      overwrite: { type: 'boolean' },
+      last: { type: 'boolean' },
+      'to-end': { type: 'boolean' },
+      'no-holidays': { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  }));
+} catch (err) {
+  fail(new DevbayError('USAGE', err.message), process.argv.includes('--json'));
+}
 
 const [command, ...args] = positionals;
-const holidayOpts = { holidays: !opts['no-holidays'] };
+const json = !!opts.json;
+const holidays = !opts['no-holidays'];
 
 try {
   if (opts.help || !command || command === 'help') {
     process.stdout.write(HELP);
+  } else if (command === 'mcp') {
+    const { runMcpServer } = await import('../src/mcp.js');
+    await runMcpServer();
   } else if (command === 'login') {
     await login();
   } else if (command === 'logout') {
     await clearConfig();
-    console.log('Token removed.');
+    out({ ok: true }, 'Token removed.');
   } else if (command === 'reports') {
     await reports();
   } else if (command === 'status') {
@@ -69,134 +84,92 @@ try {
   } else if (command === 'set') {
     await set(args);
   } else if (command === 'week') {
-    await week(args[0]);
+    await write(weekChanges(parseHours(args[0] ?? 8), { last: opts.last, holidays }), { onlyEmpty: !opts.overwrite });
   } else if (command === 'fill') {
     await fill(args);
   } else {
-    throw new Error(`Unknown command "${command}". Run "devbay --help".`);
+    throw new DevbayError('USAGE', `Unknown command "${command}". Run "devbay --help".`);
   }
 } catch (err) {
-  console.error(`✖ ${err.message}`);
-  process.exitCode = 1;
+  fail(err, json);
 }
 
 // ---------------------------------------------------------------- commands
 
 async function login() {
   const token = process.stdin.isTTY ? await promptHidden('API token: ') : (await readStdin()).trim();
-  if (!token) throw new Error('No token given.');
+  if (!token) throw new DevbayError('USAGE', 'No token given.');
   const { url } = await resolveSettings();
-  const client = createClient({ token, url });
-  await client.listReports({ max: 1 });
-  const config = await readConfig();
-  const path = await writeConfig({ ...config, token });
-  console.log(`✔ Token verified and saved to ${path}`);
+  await createClient({ token, url }).listReports({ max: 1 });
+  const path = await writeConfig({ ...(await readConfig()), token });
+  out({ ok: true, configPath: path }, `✔ Token verified and saved to ${path}`);
 }
 
 async function reports() {
-  const client = await getClient();
-  const list = await client.listReports();
-  if (!list.length) return console.log('No time reports found.');
-  for (const r of list) {
-    console.log(`${String(r.id).padEnd(8)} ${String(r.date).slice(0, 7)}  ${String(r.totalHours ?? 0).padStart(6)} h  ${userName(r)}`);
-  }
+  const list = (await (await getClient()).listReports()).map(summarizeReportListItem);
+  out(
+    { reports: list },
+    list.length ? list.map((r) => `${r.id.padEnd(8)} ${r.month}  ${String(r.totalHours ?? 0).padStart(6)} h  ${r.user}`).join('\n') : 'No time reports found.',
+  );
 }
 
 async function status(monthArg) {
   const client = await getClient();
   const ym = parseMonth(monthArg);
-  const report = await client.getReport(await resolveReportId(client, ym));
-  printReport(report);
+  const summary = summarizeReport(await client.getReport(await resolveReportId(client, ym, opts.report)), { holidays });
+  out(summary, formatSummary(summary));
 }
 
 async function set(args) {
-  if (args.length < 2) throw new Error('Usage: devbay set <date> <hours> [comment]');
+  if (args.length < 2) throw new DevbayError('USAGE', 'Usage: devbay set <date> <hours> [comment]');
   const date = parseDate(args[0]);
   const minutes = parseHours(args[1]);
   const comment = args.length > 2 ? args.slice(2).join(' ') : undefined;
-  await applyChanges([{ date, minutes, comment }]);
-}
-
-async function week(hoursArg) {
-  const minutes = parseHours(hoursArg ?? 8);
-  const base = opts.last ? addDays(new Date(), -7) : new Date();
-  const dates = weekDates(base).filter((d) => isWorkday(d, holidayOpts));
-  await applyChanges(dates.map((date) => ({ date, minutes })), { onlyEmpty: !opts.overwrite });
+  await write([{ date, minutes, comment }]);
 }
 
 async function fill(args) {
-  // Accept "fill", "fill 7.5", "fill 2026-09", "fill 2026-09 7.5"
   let monthArg, hoursArg;
   for (const a of args) {
     if (/^\d{4}-\d{1,2}$/.test(a)) monthArg = a;
     else hoursArg = a;
   }
-  const ym = parseMonth(monthArg);
-  const minutes = parseHours(hoursArg ?? 8);
-  const today = toISODate(new Date());
-  const dates = monthDates(ym).filter((d) => isWorkday(d, holidayOpts) && (opts['to-end'] || d <= today));
-  if (!dates.length) return console.log('No workdays to fill.');
-  await applyChanges(dates.map((date) => ({ date, minutes })), { onlyEmpty: !opts.overwrite });
+  const changes = monthChanges(parseMonth(monthArg), parseHours(hoursArg ?? 8), { toEnd: opts['to-end'], holidays });
+  await write(changes, { onlyEmpty: !opts.overwrite });
 }
 
-// ---------------------------------------------------------------- core
+// ---------------------------------------------------------------- writes
 
-async function applyChanges(changes, { onlyEmpty = false } = {}) {
+async function write(changes, { onlyEmpty = false } = {}) {
   const client = await getClient();
+  const plans = changes.length ? await planChanges(client, changes, { onlyEmpty, reportId: opts.report }) : [];
+  const described = describePlans(plans);
 
-  // A change set may span two months (e.g. a week) → one report per month.
-  const byMonth = new Map();
-  for (const c of changes) {
-    const ym = c.date.slice(0, 7);
-    if (!byMonth.has(ym)) byMonth.set(ym, []);
-    byMonth.get(ym).push(c);
-  }
+  if (!plans.length) return out({ saved: false, reports: [] }, '✔ Nothing to change – already reported.');
 
-  const plans = [];
-  for (const [ym, monthChanges] of byMonth) {
-    const report = await client.getReport(await resolveReportId(client, ym));
-    let relevant = monthChanges;
-    if (onlyEmpty) {
-      const current = currentMinutesByDate(report);
-      relevant = monthChanges.filter((c) => !current.get(c.date));
-    }
-    const { input, diff } = buildUpdate(report, relevant);
-    if (diff.length) plans.push({ report, input, diff });
-  }
+  if (opts['dry-run']) return out({ saved: false, dryRun: true, reports: described }, formatPlans(described) + '\n(dry run – nothing saved)');
 
-  if (!plans.length) return console.log('✔ Nothing to change – already reported.');
-
-  for (const { report, diff } of plans) {
-    console.log(`Time report ${report.id} (${report.date.slice(0, 7)}):`);
-    for (const d of diff) {
-      const comment = d.comment !== d.fromComment ? `  "${d.comment ?? ''}"` : '';
-      const note = holidayName(d.date) ? `  [${holidayName(d.date)}]` : isWeekend(d.date) ? '  [weekend]' : '';
-      console.log(`  ${dayLabel(d.date)}  ${d.from} → ${d.to}${comment}${note}`);
-    }
-  }
-
-  if (opts['dry-run']) return console.log('(dry run – nothing saved)');
   if (!opts.yes) {
-    if (!process.stdin.isTTY) throw new Error('Not a terminal – pass --yes to save without confirmation.');
+    if (json || !process.stdin.isTTY) {
+      throw new DevbayError('CONFIRMATION_REQUIRED', 'Not interactive – pass --yes to save or --dry-run to preview.', { reports: described });
+    }
+    console.log(formatPlans(described));
     const answer = await prompt('Save? [y/N] ');
-    if (!/^(y|yes|j|ja)$/i.test(answer.trim())) return console.log('Aborted.');
+    if (!/^(y|yes|j|ja)$/i.test(answer.trim())) {
+      console.log('Aborted.');
+      process.exitCode = 2;
+      return;
+    }
+  } else if (!json) {
+    console.log(formatPlans(described));
   }
 
-  for (const { report, input } of plans) {
-    const updated = await client.updateReport(report.id, input);
-    console.log(`✔ Saved report ${updated.id} – total ${formatTotal(updated)}`);
-  }
-}
-
-async function resolveReportId(client, ym) {
-  if (opts.report) return opts.report;
-  const list = (await client.listReports()).filter((r) => String(r.date).startsWith(ym));
-  if (!list.length) throw new Error(`No time report found for ${ym}. Reports are created by Developers Bay when an assignment is active.`);
-  if (list.length > 1) {
-    const lines = list.map((r) => `  ${r.id}  ${r.date}  ${userName(r)}`).join('\n');
-    throw new Error(`Several time reports for ${ym} – pick one with --report <id>:\n${lines}`);
-  }
-  return list[0].id;
+  const saved = await savePlans(client, plans);
+  const summaries = saved.map((r) => summarizeReport(r, { holidays }));
+  out(
+    { saved: true, reports: described, totals: summaries.map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })) },
+    summaries.map((s) => `✔ Saved report ${s.id} – total ${s.totalHours}`).join('\n'),
+  );
 }
 
 async function getClient() {
@@ -206,46 +179,48 @@ async function getClient() {
 
 // ---------------------------------------------------------------- output
 
-function printReport(report) {
-  console.log(`Time report ${report.id} · ${report.date.slice(0, 7)} · ${userName(report)}\n`);
-  const entries = report.timeReportEntries || [];
-  const common = entries.filter((e) => e.type === 'common' && e.date).sort((a, b) => a.date.localeCompare(b.date));
-  const today = toISODate(new Date());
+function out(data, text) {
+  if (json) process.stdout.write(JSON.stringify(data, null, 2) + '\n');
+  else if (text) console.log(text);
+}
 
-  for (const e of common) {
-    const minutes = apiHoursToMinutes(e.hours);
-    const weekend = isWeekend(e.date);
-    const holiday = holidayName(e.date);
-    if (weekend && !minutes) continue;
-    const hours = minutes ? formatHours(minutes) : '    –';
-    const note = holiday ? `  [${holiday}]` : weekend ? '  [weekend]' : !minutes && e.date <= today ? '  ← missing' : '';
-    console.log(`  ${dayLabel(e.date)}  ${hours}${e.comment ? `  ${e.comment}` : ''}${note}`);
+function fail(err, asJson) {
+  if (asJson) process.stdout.write(JSON.stringify(errorToJSON(err), null, 2) + '\n');
+  else {
+    console.error(`✖ ${err.message}`);
+    for (const r of err.details?.reports || []) {
+      if (r.changes) continue;
+      console.error(`  ${r.id}  ${r.date}  ${r.user}`);
+    }
   }
+  process.exit(1);
+}
 
-  for (const e of entries.filter((e) => e.type !== 'common')) {
-    const fee = e.usageFee ? ` @ ${e.usageFee}` : '';
-    console.log(`  ${e.type.padEnd(14)}  ${formatHours(apiHoursToMinutes(e.hours))}${fee}${e.comment ? `  ${e.comment}` : ''}`);
+function formatSummary(s) {
+  const lines = [`Time report ${s.id} · ${s.month} · ${s.user}`, ''];
+  for (const d of s.days) {
+    if (d.weekend && d.hours === '00:00') continue;
+    const hours = d.hours === '00:00' ? '    –' : d.hours;
+    const note = d.holiday ? `  [${d.holiday}]` : d.weekend ? '  [weekend]' : s.missingWorkdays.includes(d.date) ? '  ← missing' : '';
+    lines.push(`  ${d.weekday} ${d.date}  ${hours}${d.comment ? `  ${d.comment}` : ''}${note}`);
   }
-  console.log(`\n  Total: ${formatTotal(report)}`);
+  for (const e of s.otherEntries) {
+    lines.push(`  ${e.type.padEnd(14)}  ${e.hours}${e.usageFee ? ` @ ${e.usageFee}` : ''}${e.comment ? `  ${e.comment}` : ''}`);
+  }
+  lines.push('', `  Total: ${s.totalHours}`);
+  return lines.join('\n');
 }
 
-function currentMinutesByDate(report) {
-  return new Map(
-    (report.timeReportEntries || []).filter((e) => e.type === 'common' && e.date).map((e) => [e.date, apiHoursToMinutes(e.hours)]),
-  );
-}
-
-function formatTotal(report) {
-  const sum = (report.timeReportEntries || []).reduce((s, e) => s + apiHoursToMinutes(e.hours), 0);
-  return formatHours(sum);
-}
-
-function dayLabel(iso) {
-  return `${WEEKDAYS[fromISODate(iso).getDay()]} ${iso}`;
-}
-
-function userName(r) {
-  return [r.usage?.firstName, r.usage?.lastName].filter(Boolean).join(' ');
+function formatPlans(described) {
+  const lines = [];
+  for (const r of described) {
+    lines.push(`Time report ${r.reportId} (${r.month}):`);
+    for (const c of r.changes) {
+      const note = c.holiday ? `  [${c.holiday}]` : c.weekend ? '  [weekend]' : '';
+      lines.push(`  ${c.weekday} ${c.date}  ${c.from} → ${c.to}${c.comment ? `  "${c.comment}"` : ''}${note}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 // ---------------------------------------------------------------- io
@@ -270,8 +245,3 @@ async function readStdin() {
   for await (const chunk of process.stdin) data += chunk;
   return data;
 }
-
-process.on('unhandledRejection', (err) => {
-  console.error(`✖ ${err instanceof ApiError ? err.message : err.stack}`);
-  process.exit(1);
-});

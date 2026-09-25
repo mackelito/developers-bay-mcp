@@ -1,0 +1,245 @@
+// Minimal, dependency-free MCP server over stdio (newline-delimited JSON-RPC 2.0).
+// Spec: https://modelcontextprotocol.io/specification
+import { createInterface } from 'node:readline';
+import { readFileSync } from 'node:fs';
+import { createClient } from './api.js';
+import { resolveSettings } from './config.js';
+import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
+import {
+  DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
+  weekChanges, monthChanges, planChanges, savePlans, describePlans,
+} from './core.js';
+
+const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+
+const INSTRUCTIONS = `Tools for reporting worked hours to Developers Bay (BOX), a Swedish IT consulting broker.
+There is one time report per month (and assignment); each day has hours in "HH:MM" plus an optional comment.
+Workflow: call get_time_report first to see what is already reported. Write tools (set_hours, fill_week, fill_month)
+only preview changes unless confirm=true – show the preview to the user and get their OK before calling again with confirm=true.
+Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.`;
+
+const confirmProp = {
+  type: 'boolean',
+  description: 'false/omitted = preview only (nothing saved). true = save. Only set true after the user approved the preview.',
+  default: false,
+};
+const reportIdProp = { type: 'string', description: 'Time report id. Only needed if a month has several reports (error MULTIPLE_REPORTS).' };
+const hoursDesc = 'Hours, e.g. 8, 7.5 or "7:30". Max 23:59 per day.';
+
+export const TOOLS = [
+  {
+    name: 'list_time_reports',
+    title: 'List time reports',
+    description: 'List the user\'s Developers Bay time reports (one per month and assignment), newest first.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'get_time_report',
+    title: 'Get time report',
+    description: 'Get a month\'s time report: hours and comment for every day, weekend/holiday flags, total, and workdays up to today that have no hours (missingWorkdays).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        month: { type: 'string', description: 'Month as YYYY-MM. Defaults to the current month.', pattern: '^\\d{4}-\\d{1,2}$' },
+        report_id: reportIdProp,
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'set_hours',
+    title: 'Set hours',
+    description: 'Set hours (and optionally a comment) for one or more specific days. Overwrites existing hours for those days. Returns a preview unless confirm=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        entries: {
+          type: 'array',
+          minItems: 1,
+          items: {
+            type: 'object',
+            properties: {
+              date: { type: 'string', description: 'YYYY-MM-DD (also accepts "today" / "yesterday").' },
+              hours: { type: ['number', 'string'], description: hoursDesc },
+              comment: { type: 'string', description: 'Optional comment for the day. Omit to keep the existing comment.' },
+            },
+            required: ['date', 'hours'],
+            additionalProperties: false,
+          },
+        },
+        report_id: reportIdProp,
+        confirm: confirmProp,
+      },
+      required: ['entries'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'fill_week',
+    title: 'Fill week',
+    description: 'Fill Mon–Fri workdays of this or last week with the same hours. By default only days with no hours are changed. Returns a preview unless confirm=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        hours: { type: ['number', 'string'], description: `${hoursDesc} Default 8.`, default: 8 },
+        week: { type: 'string', enum: ['this', 'last'], default: 'this' },
+        overwrite: { type: 'boolean', description: 'Also change days that already have hours.', default: false },
+        include_holidays: { type: 'boolean', description: 'Treat Swedish public holidays as workdays.', default: false },
+        confirm: confirmProp,
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'fill_month',
+    title: 'Fill month',
+    description: 'Fill workdays in a month with the same hours, up to today (or the whole month with to_end). By default only days with no hours are changed. Returns a preview unless confirm=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        month: { type: 'string', description: 'YYYY-MM. Defaults to the current month.', pattern: '^\\d{4}-\\d{1,2}$' },
+        hours: { type: ['number', 'string'], description: `${hoursDesc} Default 8.`, default: 8 },
+        to_end: { type: 'boolean', description: 'Fill the whole month, not just up to today.', default: false },
+        overwrite: { type: 'boolean', description: 'Also change days that already have hours.', default: false },
+        include_holidays: { type: 'boolean', description: 'Treat Swedish public holidays as workdays.', default: false },
+        report_id: reportIdProp,
+        confirm: confirmProp,
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
+];
+
+async function getClient() {
+  const { token, url } = await resolveSettings();
+  return createClient({ token, url });
+}
+
+async function write(client, changes, { onlyEmpty = false, reportId, confirm = false }) {
+  const plans = changes.length ? await planChanges(client, changes, { onlyEmpty, reportId }) : [];
+  const described = describePlans(plans);
+  if (!plans.length) return { saved: false, message: 'Nothing to change – already reported.', reports: [] };
+  if (!confirm) {
+    return { saved: false, preview: true, message: 'Preview only – nothing saved. Show this to the user and call again with confirm=true to save.', reports: described };
+  }
+  const saved = await savePlans(client, plans);
+  return {
+    saved: true,
+    reports: described,
+    totals: saved.map((r) => summarizeReport(r)).map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })),
+  };
+}
+
+export async function callTool(name, args = {}, { client } = {}) {
+  client ??= await getClient();
+  const today = toISODate(new Date());
+  switch (name) {
+    case 'list_time_reports':
+      return { today, reports: (await client.listReports()).map(summarizeReportListItem) };
+
+    case 'get_time_report': {
+      const ym = parseMonth(args.month);
+      const report = await client.getReport(await resolveReportId(client, ym, args.report_id));
+      return { today, ...summarizeReport(report) };
+    }
+
+    case 'set_hours': {
+      if (!Array.isArray(args.entries) || !args.entries.length) throw new DevbayError('INVALID_INPUT', 'entries must be a non-empty array');
+      const changes = args.entries.map((e) => ({
+        date: parseDate(e.date),
+        minutes: parseHours(e.hours),
+        ...(e.comment !== undefined ? { comment: e.comment } : {}),
+      }));
+      return write(client, changes, { reportId: args.report_id, confirm: args.confirm === true });
+    }
+
+    case 'fill_week': {
+      const changes = weekChanges(parseHours(args.hours ?? 8), { last: args.week === 'last', holidays: !args.include_holidays });
+      return write(client, changes, { onlyEmpty: !args.overwrite, confirm: args.confirm === true });
+    }
+
+    case 'fill_month': {
+      const changes = monthChanges(parseMonth(args.month), parseHours(args.hours ?? 8), { toEnd: !!args.to_end, holidays: !args.include_holidays });
+      return write(client, changes, { onlyEmpty: !args.overwrite, reportId: args.report_id, confirm: args.confirm === true });
+    }
+
+    default:
+      throw new DevbayError('UNKNOWN_TOOL', `Unknown tool: ${name}`);
+  }
+}
+
+/** Handle one JSON-RPC message. Returns a response object, or null for notifications. */
+export async function handleMessage(msg, ctx = {}) {
+  const { id, method, params } = msg;
+  const isRequest = id !== undefined && id !== null;
+  const reply = (result) => (isRequest ? { jsonrpc: '2.0', id, result } : null);
+  const error = (code, message) => (isRequest ? { jsonrpc: '2.0', id, error: { code, message } } : null);
+
+  switch (method) {
+    case 'initialize': {
+      const requested = params?.protocolVersion;
+      return reply({
+        protocolVersion: SUPPORTED_VERSIONS.includes(requested) ? requested : SUPPORTED_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: 'devbay-time', title: 'Developers Bay time reporting', version: pkg.version },
+        instructions: INSTRUCTIONS,
+      });
+    }
+    case 'ping':
+      return reply({});
+    case 'tools/list':
+      return reply({ tools: TOOLS });
+    case 'tools/call': {
+      const name = params?.name;
+      if (!TOOLS.some((t) => t.name === name)) return error(-32602, `Unknown tool: ${name}`);
+      try {
+        const result = await callTool(name, params?.arguments || {}, ctx);
+        return reply({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
+      } catch (err) {
+        const body = errorToJSON(err);
+        return reply({ content: [{ type: 'text', text: JSON.stringify(body, null, 2) }], isError: true });
+      }
+    }
+    default:
+      if (method?.startsWith('notifications/')) return null;
+      return error(-32601, `Method not found: ${method}`);
+  }
+}
+
+export async function runMcpServer({ input = process.stdin, output = process.stdout } = {}) {
+  const rl = createInterface({ input, crlfDelay: Infinity });
+  const pending = new Set();
+  const send = (obj) => output.write(JSON.stringify(obj) + '\n');
+
+  rl.on('line', (line) => {
+    if (!line.trim()) return;
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+    }
+    const p = (async () => {
+      const messages = Array.isArray(msg) ? msg : [msg];
+      for (const m of messages) {
+        try {
+          const res = await handleMessage(m);
+          if (res) send(res);
+        } catch (err) {
+          if (m.id != null) send({ jsonrpc: '2.0', id: m.id, error: { code: -32603, message: err.message } });
+        }
+      }
+    })();
+    pending.add(p);
+    p.finally(() => pending.delete(p));
+  });
+
+  await new Promise((resolve) => rl.on('close', resolve));
+  await Promise.all(pending);
+}
