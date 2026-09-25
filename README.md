@@ -16,20 +16,42 @@ Save? [y/N] y
 
 ## Install
 
-Requires Node.js 18 or later. No dependencies.
+You need an API token from BOX first: log in to [box.developersbay.se](https://box.developersbay.se) and open **API → API, create token**.
+
+### Claude Desktop, no terminal needed
+
+1. Download **[devbay-time.mcpb](../../releases/latest/download/devbay-time.mcpb)**.
+2. Double-click the file. Claude Desktop opens the installer.
+3. Paste your token and click **Install**.
+
+Claude Desktop stores the token in your system keychain. Nothing else to install, since Node.js comes with Claude Desktop.
+
+### Claude Code, Cursor, Windsurf, and the terminal
 
 ```sh
-git clone <repo-url> devbay-time
-cd devbay-time
-npm link        # makes the `devbay` command available globally
+npx devbay-time setup
 ```
 
-## Set up a token
+`setup` asks for your token, checks that it works, and adds devbay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
 
-1. Log in to [BOX](https://box.developersbay.se) and open **API → API, create token**.
-2. Run `devbay login` and paste the token. Your input stays hidden.
+To use the CLI a lot, install it globally instead: `npm install -g devbay-time && devbay setup`.
 
-devbay checks the token and saves it to `~/.config/devbay/config.json` with mode `600`. You can also set `DEVBAY_TOKEN` as an environment variable, which works well in CI or scripts.
+<details>
+<summary>Manual setup</summary>
+
+Save your token with `npx devbay-time login`, or set `DEVBAY_TOKEN`. The token is stored in `~/.config/devbay/config.json` with mode `600`. Then add this to your client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "devbay": { "command": "npx", "args": ["-y", "devbay-time", "mcp"] }
+  }
+}
+```
+
+For Claude Code: `claude mcp add --scope user devbay -- npx -y devbay-time mcp`
+
+</details>
 
 ## Usage
 
@@ -64,30 +86,7 @@ Before saving, devbay shows what will change and asks you to confirm. Other opti
 
 ## Use with AI assistants (MCP)
 
-`devbay mcp` runs a local MCP server over stdio. Nothing needs to be hosted: your AI client starts the server on your own machine, and your token never leaves it.
-
-Run `devbay login` once first. After that the MCP server finds your token by itself.
-
-**Claude Desktop / Cowork** (`claude_desktop_config.json`), **Cursor** (`.cursor/mcp.json`) and others:
-
-```json
-{
-  "mcpServers": {
-    "devbay": {
-      "command": "devbay",
-      "args": ["mcp"]
-    }
-  }
-}
-```
-
-If you skip `npm link`, you can point the config at the checkout directly: `"command": "node", "args": ["/path/to/devbay-time/bin/devbay.js", "mcp"]`. You can also pass the token through `"env": { "DEVBAY_TOKEN": "..." }`.
-
-**Claude Code:**
-
-```sh
-claude mcp add devbay -- devbay mcp
-```
+devbay is a local MCP server that runs over stdio. Nothing is hosted: your AI client starts it on your own machine, and your token never leaves that machine. The install instructions above cover setup.
 
 Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednesday with the comment 'dentist'"* or *"Which days am I missing in September?"*
 
@@ -118,8 +117,13 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 ## Development
 
 ```sh
-npm test    # unit tests plus end-to-end tests (CLI and MCP) against a fake GraphQL server
+git clone <repo-url> && cd devbay-time
+npm link             # use your checkout as the global `devbay`
+npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
+npm run build:mcpb   # build the Claude Desktop Extension into dist/
 ```
+
+To release, bump `version` in package.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm and attaches the `.mcpb` file to a GitHub release. The `NPM_TOKEN` repo secret has to be set for this to work.
 
 PRs are welcome.
 

@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startFakeApi, freshReport } from './fake-api.js';
+import { startFakeApi, freshReport } from '../test-support/fake-api.js';
 
 let api;
 before(async () => { api = await startFakeApi(); });

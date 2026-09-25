@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { startFakeApi } from './fake-api.js';
+import { startFakeApi } from '../test-support/fake-api.js';
 
 let api, proc, nextId = 1;
 const waiting = new Map();

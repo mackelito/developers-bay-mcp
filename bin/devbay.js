@@ -12,6 +12,7 @@ import {
 const HELP = `devbay – report time to Developers Bay (BOX) from the terminal
 
 Usage:
+  devbay setup                         Save your token and add devbay to Claude, Cursor & co (start here)
   devbay login                         Save your API token (create one in BOX: API → "API, create token")
   devbay logout                        Remove the saved token
   devbay reports                       List your time reports
@@ -72,6 +73,8 @@ try {
   } else if (command === 'mcp') {
     const { runMcpServer } = await import('../src/mcp.js');
     await runMcpServer();
+  } else if (command === 'setup') {
+    await setup();
   } else if (command === 'login') {
     await login();
   } else if (command === 'logout') {
@@ -98,11 +101,104 @@ try {
 
 async function login() {
   const token = process.stdin.isTTY ? await promptHidden('API token: ') : (await readStdin()).trim();
+  const path = await saveToken(token);
+  out({ ok: true, configPath: path }, `✔ Token verified and saved to ${path}`);
+}
+
+async function saveToken(token) {
   if (!token) throw new DevbayError('USAGE', 'No token given.');
   const { url } = await resolveSettings();
   await createClient({ token, url }).listReports({ max: 1 });
-  const path = await writeConfig({ ...(await readConfig()), token });
-  out({ ok: true, configPath: path }, `✔ Token verified and saved to ${path}`);
+  return writeConfig({ ...(await readConfig()), token });
+}
+
+async function setup() {
+  const { serverEntry, jsonClients, readServerEntry, writeServerEntry, findClaudeCode, addToClaudeCode } = await import('../src/setup.js');
+  const dry = opts['dry-run'];
+  const log = (...a) => { if (!json) console.log(...a); };
+  const result = { token: null, clients: [] };
+
+  // 1. Token
+  const { token, url } = await resolveSettings();
+  let tokenOk = false;
+  if (token) {
+    try {
+      await createClient({ token, url }).listReports({ max: 1 });
+      tokenOk = true;
+    } catch (err) {
+      if (err.code !== 'AUTH') throw err;
+      log('Your saved token was rejected.');
+    }
+  }
+  if (tokenOk) {
+    result.token = 'ok';
+    log('✔ API token works');
+  } else if (dry) {
+    result.token = 'missing';
+    log('• Would ask for your API token');
+  } else {
+    if (!process.stdin.isTTY) throw new DevbayError('NO_TOKEN', 'No working token. Run "devbay login" first, or set DEVBAY_TOKEN.');
+    log('First, create an API token in BOX: https://box.developersbay.se → API → "API, create token"');
+    const path = await saveToken(await promptHidden('Paste your API token: '));
+    result.token = 'saved';
+    log(`✔ Token verified and saved to ${path}`);
+  }
+
+  // 2. Clients
+  const entry = serverEntry();
+  const ask = async (question) => {
+    if (opts.yes || dry) return true;
+    if (!process.stdin.isTTY) return false;
+    return !/^(n|no|nej)$/i.test((await prompt(`${question} [Y/n] `)).trim());
+  };
+
+  for (const c of jsonClients()) {
+    if (!c.installed) continue;
+    const existing = readServerEntry(c.file);
+    const same = existing && JSON.stringify(existing) === JSON.stringify(entry);
+    if (same) {
+      result.clients.push({ id: c.id, status: 'already-configured' });
+      log(`✔ ${c.name}: already set up`);
+      continue;
+    }
+    if (!(await ask(`Add devbay to ${c.name}${existing ? ' (replace existing entry)' : ''}?`))) {
+      result.clients.push({ id: c.id, status: 'skipped' });
+      continue;
+    }
+    if (dry) {
+      result.clients.push({ id: c.id, status: 'would-configure', file: c.file });
+      log(`• ${c.name}: would add devbay to ${c.file}`);
+      continue;
+    }
+    writeServerEntry(c.file, entry);
+    result.clients.push({ id: c.id, status: 'configured', file: c.file, restart: !!c.restart });
+    log(`✔ ${c.name}: added${c.restart ? ' – restart the app to load it' : ''}`);
+  }
+
+  const claude = findClaudeCode();
+  if (claude) {
+    if (await ask('Add devbay to Claude Code?')) {
+      if (dry) {
+        result.clients.push({ id: 'claude-code', status: 'would-configure' });
+        log('• Claude Code: would run "claude mcp add --scope user devbay"');
+      } else {
+        addToClaudeCode(claude, entry);
+        result.clients.push({ id: 'claude-code', status: 'configured' });
+        log('✔ Claude Code: added');
+      }
+    } else {
+      result.clients.push({ id: 'claude-code', status: 'skipped' });
+    }
+  }
+
+  if (!result.clients.length) {
+    log('No supported AI clients found (Claude Desktop, Claude Code, Cursor, Windsurf).');
+    log('Add this to your client\'s MCP config manually:\n' + JSON.stringify({ mcpServers: { devbay: entry } }, null, 2));
+  } else {
+    log('\nDone! Try asking your assistant: "Which days am I missing in my time report this month?"');
+  }
+  result.serverEntry = entry;
+  if (json) out(result);
 }
 
 async function reports() {

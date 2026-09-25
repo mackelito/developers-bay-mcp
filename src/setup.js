@@ -1,0 +1,78 @@
+// "devbay setup": find installed AI clients and add the devbay MCP server to them.
+import { existsSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, dirname, delimiter } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+export const SERVER_NAME = 'devbay';
+
+/**
+ * How AI clients should start the server.
+ * If we're running from an npx cache, point at npx (so updates come automatically);
+ * otherwise at this checkout / global install. Absolute paths, because GUI apps
+ * like Claude Desktop don't get your shell's PATH (nvm, volta, …).
+ */
+export function serverEntry({ execPath = process.execPath, script = fileURLToPath(new URL('../bin/devbay.js', import.meta.url)) } = {}) {
+  const viaNpx = /[\\/]_npx[\\/]/.test(script);
+  if (viaNpx) {
+    const npx = join(dirname(execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');
+    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'devbay-time', 'mcp'] };
+  }
+  return { command: execPath, args: [script, 'mcp'] };
+}
+
+/** JSON-config based clients we know about, with their config file paths. */
+export function jsonClients({ home = homedir(), platform = process.platform, env = process.env } = {}) {
+  const appData = env.APPDATA || join(home, 'AppData', 'Roaming');
+  const claudeDesktopDir =
+    platform === 'darwin' ? join(home, 'Library', 'Application Support', 'Claude')
+      : platform === 'win32' ? join(appData, 'Claude')
+        : join(env.XDG_CONFIG_HOME || join(home, '.config'), 'Claude');
+  return [
+    { id: 'claude-desktop', name: 'Claude Desktop', dir: claudeDesktopDir, file: join(claudeDesktopDir, 'claude_desktop_config.json'), restart: true },
+    { id: 'cursor', name: 'Cursor', dir: join(home, '.cursor'), file: join(home, '.cursor', 'mcp.json') },
+    { id: 'windsurf', name: 'Windsurf', dir: join(home, '.codeium', 'windsurf'), file: join(home, '.codeium', 'windsurf', 'mcp_config.json') },
+  ].map((c) => ({ ...c, installed: existsSync(c.dir) }));
+}
+
+/** Read a JSON config, returning the current devbay entry (if any). */
+export function readServerEntry(file) {
+  if (!existsSync(file)) return null;
+  const config = JSON.parse(readFileSync(file, 'utf8') || '{}');
+  return config.mcpServers?.[SERVER_NAME] ?? null;
+}
+
+/** Add/replace the devbay server in a JSON config. Keeps a .bak of the previous file. */
+export function writeServerEntry(file, entry) {
+  let config = {};
+  if (existsSync(file)) {
+    const raw = readFileSync(file, 'utf8');
+    try {
+      config = raw.trim() ? JSON.parse(raw) : {};
+    } catch {
+      throw new Error(`${file} is not valid JSON – fix it or add the server manually.`);
+    }
+    copyFileSync(file, `${file}.bak`);
+  } else {
+    mkdirSync(dirname(file), { recursive: true });
+  }
+  config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: entry };
+  writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
+}
+
+/** Path to the Claude Code CLI, if installed. */
+export function findClaudeCode({ env = process.env } = {}) {
+  const names = process.platform === 'win32' ? ['claude.cmd', 'claude.exe'] : ['claude'];
+  for (const dir of (env.PATH || '').split(delimiter)) {
+    for (const n of names) if (dir && existsSync(join(dir, n))) return join(dir, n);
+  }
+  return null;
+}
+
+export function addToClaudeCode(claudePath, entry) {
+  try {
+    execFileSync(claudePath, ['mcp', 'remove', '--scope', 'user', SERVER_NAME], { stdio: 'ignore' });
+  } catch { /* not there yet */ }
+  execFileSync(claudePath, ['mcp', 'add', '--scope', 'user', SERVER_NAME, '--', entry.command, ...entry.args], { stdio: 'ignore' });
+}

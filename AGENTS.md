@@ -17,4 +17,4 @@ This file is for AI agents working **on** this repo, and for agents **using** th
 - `src/lib.js`: pure helpers (hours, dates, Swedish holidays, `buildUpdate`).
 - `src/api.js`: GraphQL client. `src/core.js`: shared logic for the CLI and MCP. `bin/devbay.js`: the CLI.
 - `updateTimeReport` always gets **every** entry of the report back, with only the changed days modified. Don't send partial lists and don't send `supplierInvoiceNumber`, because both risk wiping data.
-- Run `npm test` before committing. The tests run against a fake API in `test/fake-api.js` and never touch the real BOX.
+- Run `npm test` before committing. The tests run against a fake API in `test-support/fake-api.js` and never touch the real BOX.

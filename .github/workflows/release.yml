@@ -1,0 +1,33 @@
+# Push a tag like v0.2.0 (after bumping package.json) to:
+#  - publish to npm (needs the NPM_TOKEN repo secret)
+#  - create a GitHub release with the Claude Desktop Extension (.mcpb) attached
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Check tag matches package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm test
+      - run: npm run build:mcpb
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: GitHub release
+        run: |
+          cp dist/devbay-time-*.mcpb dist/devbay-time.mcpb
+          gh release create "$GITHUB_REF_NAME" dist/devbay-time-*.mcpb dist/devbay-time.mcpb --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

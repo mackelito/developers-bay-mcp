@@ -11,7 +11,8 @@
     "src"
   ],
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test",
+    "build:mcpb": "node scripts/build-mcpb.js"
   },
   "engines": {
     "node": ">=18"
