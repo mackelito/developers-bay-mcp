@@ -12,7 +12,9 @@
   ],
   "scripts": {
     "test": "node --test",
-    "build:mcpb": "node scripts/build-mcpb.js"
+    "build:mcpb": "node scripts/build-mcpb.js",
+    "build:plugin": "node scripts/build-plugin.js",
+    "build": "npm run build:mcpb && npm run build:plugin"
   },
   "engines": {
     "node": ">=18"

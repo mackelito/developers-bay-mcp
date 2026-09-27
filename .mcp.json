@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "devbay": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/devbay.js", "mcp"]
+    }
+  }
+}

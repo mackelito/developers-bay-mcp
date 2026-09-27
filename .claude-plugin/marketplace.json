@@ -1,0 +1,13 @@
+{
+  "name": "devbay-time",
+  "owner": {
+    "name": "Markus Thiel"
+  },
+  "plugins": [
+    {
+      "name": "devbay-time",
+      "source": "./",
+      "description": "Report worked hours to Developers Bay (BOX) by asking Claude."
+    }
+  ]
+}

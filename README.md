@@ -26,6 +26,15 @@ You need an API token from BOX first: log in to [box.developersbay.se](https://b
 
 Claude Desktop stores the token in your system keychain. Nothing else to install, since Node.js comes with Claude Desktop.
 
+### Claude Cowork / Claude Code plugin
+
+This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
+
+- **Cowork:** download **[devbay-time.plugin](../../releases/latest/download/devbay-time.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
+- **Claude Code:** `/plugin marketplace add <github-user>/devbay-time`, then `/plugin install devbay-time@devbay-time`.
+
+The plugin reads your token from `~/.config/devbay/config.json`, so run `npx devbay-time login` once first.
+
 ### Claude Code, Cursor, Windsurf, and the terminal
 
 ```sh
@@ -120,7 +129,7 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 git clone <repo-url> && cd devbay-time
 npm link             # use your checkout as the global `devbay`
 npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
-npm run build:mcpb   # build the Claude Desktop Extension into dist/
+npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/
 ```
 
 To release, bump `version` in package.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm and attaches the `.mcpb` file to a GitHub release. The `NPM_TOKEN` repo secret has to be set for this to work.
