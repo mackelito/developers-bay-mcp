@@ -16,13 +16,13 @@ Save? [y/N] y
 
 ## Install
 
-You need an API token from BOX first: log in to [box.developersbay.se](https://box.developersbay.se) and open **API → API, create token**.
+You need a BOX API token. You don't have to get it yourself first: once devbay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer and walks you through creating the token and pasting it there. The token never goes through the chat. If you prefer, you can create one yourself under **My Profile → Access tokens → Create token**. Tokens are valid for one year.
 
 ### Claude Desktop, no terminal needed
 
 1. Download **[devbay.mcpb](https://github.com/mackelito/devbay/releases/latest/download/devbay.mcpb)**.
 2. Double-click the file. Claude Desktop opens the installer.
-3. Paste your token and click **Install**.
+3. Click **Install**. You can leave the token field empty and let Claude guide you afterwards.
 
 Claude Desktop stores the token in your system keychain. Nothing else to install, since Node.js comes with Claude Desktop.
 
@@ -33,7 +33,7 @@ This plugin adds the MCP tools and a skill that teaches Claude the workflow: che
 - **Cowork:** download **[devbay.plugin](https://github.com/mackelito/devbay/releases/latest/download/devbay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
 - **Claude Code:** `/plugin marketplace add mackelito/devbay`, then `/plugin install devbay@devbay`.
 
-The plugin reads your token from `~/.config/devbay/config.json`, so run `npx devbay login` once first.
+After installing, say *"connect Developers Bay"* and Claude will guide you through setting up the token.
 
 ### Claude Code, Cursor, Windsurf, and the terminal
 
@@ -101,6 +101,8 @@ Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednes
 
 | Tool | What it does |
 | --- | --- |
+| `connect` | Guided setup: opens a local page where you paste your BOX token |
+| `connection_status` | Checks that the token works (never returns it) |
 | `list_time_reports` | Lists your reports |
 | `get_time_report` | Shows a month: every day, holidays, total and `missingWorkdays` |
 | `set_hours` | Sets hours and comments for specific days |

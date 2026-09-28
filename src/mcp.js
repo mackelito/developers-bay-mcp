@@ -3,6 +3,7 @@
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { createClient } from './api.js';
+import { startConnect, connectionStatus } from './connect.js';
 import { resolveSettings } from './config.js';
 import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
 import {
@@ -17,7 +18,10 @@ const INSTRUCTIONS = `Tools for reporting worked hours to Developers Bay (BOX), 
 There is one time report per month (and assignment); each day has hours in "HH:MM" plus an optional comment.
 Workflow: call get_time_report first to see what is already reported. Write tools (set_hours, fill_week, fill_month)
 only preview changes unless confirm=true – show the preview to the user and get their OK before calling again with confirm=true.
-Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.`;
+Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
+Setup: if a tool returns NO_TOKEN or AUTH (or the user wants to get started), call connect. It opens a small page on the user's
+computer where they create and paste their BOX token – the token never goes through the chat, so never ask for it in chat.
+Guide them briefly, wait until they say they're done, then call connection_status to confirm.`;
 
 const confirmProp = {
   type: 'boolean',
@@ -28,6 +32,24 @@ const reportIdProp = { type: 'string', description: 'Time report id. Only needed
 const hoursDesc = 'Hours, e.g. 8, 7.5 or "7:30". Max 23:59 per day.';
 
 export const TOOLS = [
+  {
+    name: 'connect',
+    title: 'Connect Developers Bay account',
+    description: 'Start the guided setup: opens a page on the user\'s computer (in their browser) where they create a BOX API token and paste it. The token is saved locally and never passes through the chat. Returns the page URL – share it with the user in case the browser did not open.',
+    inputSchema: {
+      type: 'object',
+      properties: { open_browser: { type: 'boolean', description: 'Open the page automatically. Default true.', default: true } },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'connection_status',
+    title: 'Check connection',
+    description: 'Check whether a working BOX token is set up. Returns connected true/false and the user\'s name. Never returns the token.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
   {
     name: 'list_time_reports',
     title: 'List time reports',
@@ -137,6 +159,22 @@ async function write(client, changes, { onlyEmpty = false, reportId, confirm = f
 }
 
 export async function callTool(name, args = {}, { client } = {}) {
+  if (name === 'connect') {
+    const { url, reused } = await startConnect({ openBrowser: args.open_browser !== false });
+    return {
+      url,
+      opened: args.open_browser !== false,
+      reused,
+      steps: [
+        'A page opened in the browser (if not, open the url).',
+        'In BOX: My Profile → scroll to "Access tokens" at the bottom → Create token → copy it (it is only shown once; it is valid for a year).',
+        'Paste it on the page and click Save, then come back here.',
+      ],
+      message: 'Guide the user through the steps, wait until they say they are done, then call connection_status. Do not ask for the token in chat.',
+    };
+  }
+  if (name === 'connection_status') return connectionStatus();
+
   client ??= await getClient();
   const today = toISODate(new Date());
   switch (name) {
@@ -203,6 +241,7 @@ export async function handleMessage(msg, ctx = {}) {
         return reply({ content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], structuredContent: result, isError: false });
       } catch (err) {
         const body = errorToJSON(err);
+        if (err.code === 'NO_TOKEN' || err.code === 'AUTH') body.error.next_step = 'Call the connect tool to guide the user through setting up their token.';
         return reply({ content: [{ type: 'text', text: JSON.stringify(body, null, 2) }], isError: true });
       }
     }

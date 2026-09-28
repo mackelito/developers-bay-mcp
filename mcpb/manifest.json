@@ -10,13 +10,21 @@
   },
   "license": "MIT",
   "icon": "icon.png",
-  "keywords": ["developers bay", "time report", "tidrapport", "consulting"],
+  "keywords": [
+    "developers bay",
+    "time report",
+    "tidrapport",
+    "consulting"
+  ],
   "server": {
     "type": "node",
     "entry_point": "cli/devbay.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/cli/devbay.js", "mcp"],
+      "args": [
+        "${__dirname}/cli/devbay.js",
+        "mcp"
+      ],
       "env": {
         "DEVBAY_TOKEN": "${user_config.token}"
       }
@@ -27,13 +35,17 @@
     "token": {
       "type": "string",
       "title": "BOX API token",
-      "description": "Create one at box.developersbay.se → API → API, create token.",
+      "description": "Optional. Leave empty and just ask Claude to connect – it will guide you. Or create one in BOX: My Profile → Access tokens → Create token.",
       "sensitive": true,
-      "required": true
+      "required": false
     }
   },
   "compatibility": {
-    "platforms": ["darwin", "win32", "linux"],
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
     "runtimes": {
       "node": ">=18.0.0"
     }

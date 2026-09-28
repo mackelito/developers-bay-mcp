@@ -41,7 +41,7 @@ test('initialize + tools/list', async () => {
   assert.ok(init.result.instructions.includes('confirm=true'));
   proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list');
-  assert.deepEqual(list.result.tools.map((t) => t.name), ['list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month']);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['connect', 'connection_status', 'list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month']);
 });
 
 test('get_time_report returns structured content', async () => {
