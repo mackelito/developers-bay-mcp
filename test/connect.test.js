@@ -60,3 +60,27 @@ test('connect rejects cross-origin posts', async () => {
   assert.equal(res.status, 403);
   stopConnect();
 });
+
+test('waitForConnection returns as soon as a token is saved, and times out otherwise', async () => {
+  const { waitForConnection } = await import('../src/connect.js');
+  const { writeConfig, readConfig } = await import('../src/config.js');
+  await writeConfig({});
+
+  const timedOut = await waitForConnection({ timeoutMs: 300, intervalMs: 50 });
+  assert.equal(timedOut.connected, false);
+  assert.equal(timedOut.timedOut, true);
+
+  const started = Date.now();
+  const waiting = waitForConnection({ timeoutMs: 5000, intervalMs: 50 });
+  setTimeout(async () => writeConfig({ ...(await readConfig()), token: 'late-token' }), 150);
+  const status = await waiting;
+  assert.equal(status.connected, true);
+  assert.equal(status.user, 'Test User');
+  assert.ok(!status.timedOut);
+  assert.ok(Date.now() - started < 2000);
+
+  // already connected: returns immediately
+  const again = await waitForConnection({ timeoutMs: 5000 });
+  assert.equal(again.connected, true);
+  assert.equal(again.waitedSeconds, undefined);
+});

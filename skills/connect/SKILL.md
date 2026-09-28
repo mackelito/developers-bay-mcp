@@ -10,8 +10,8 @@ description: Connects the user's Developers Bay (BOX) account to Claude by guidi
 3. Give the user these steps in a few short lines, in their language:
    - On the page, click the link to their BOX profile and scroll to **Access tokens** at the bottom.
    - Click **Create token** and copy it right away, because it is shown only once.
-   - Paste it on the page, click **Spara**, and come back here.
+   - Paste it on the page and click **Spara**. Claude notices automatically.
    Include the `url` from the result in case the browser did not open.
-4. When the user says they are done, call `connection_status`. On success, greet them by name and offer to check which days are missing in this month's time report. If it still says not connected, call `connect` again and ask them to retry.
+4. Right after giving the steps, call `connection_status` with `wait_seconds: 90`. It returns as soon as the token is saved. On success, greet them by name and offer to check which days are missing in this month's time report. If it returns `timedOut: true`, ask briefly whether they need help, and call it again with `wait_seconds` when they reply. If the page has stopped working, call `connect` again.
 
 Never ask for the token in chat. If the user pastes it anyway, don't repeat it, and suggest they delete that token in BOX and create a new one through the page.

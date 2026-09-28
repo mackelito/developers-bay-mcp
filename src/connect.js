@@ -97,6 +97,31 @@ export async function connectionStatus() {
   }
 }
 
+/**
+ * Like connectionStatus, but if not connected yet, wait (up to timeoutMs) for a new token to be saved –
+ * from the connect page, `devbay login`, or anything else that writes the config file.
+ * Lets the assistant call this right after `connect` instead of asking the user to say "done".
+ */
+export async function waitForConnection({ timeoutMs = 0, intervalMs = 500 } = {}) {
+  const first = await connectionStatus();
+  // An env token can't change while we wait, so there is nothing to wait for.
+  if (first.connected || timeoutMs <= 0 || process.env.DEVBAY_TOKEN) return first;
+
+  const started = Date.now();
+  const deadline = started + timeoutMs;
+  let seen = (await readConfig()).token;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, Math.min(intervalMs, deadline - Date.now())));
+    const { token } = await readConfig();
+    if (token && token !== seen) {
+      seen = token;
+      const status = await connectionStatus();
+      if (status.connected) return { ...status, waitedSeconds: Math.round((Date.now() - started) / 1000) };
+    }
+  }
+  return { ...(await connectionStatus()), timedOut: true, waitedSeconds: Math.round(timeoutMs / 1000) };
+}
+
 function openUrl(url) {
   const cmd = process.platform === 'darwin' ? ['open', [url]]
     : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]]

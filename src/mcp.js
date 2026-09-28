@@ -3,7 +3,7 @@
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { createClient } from './api.js';
-import { startConnect, connectionStatus } from './connect.js';
+import { startConnect, waitForConnection } from './connect.js';
 import { resolveSettings } from './config.js';
 import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
 import {
@@ -21,8 +21,10 @@ only preview changes unless confirm=true – show the preview to the user and ge
 Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
 Setup: if a tool returns NO_TOKEN or AUTH (or the user wants to get started), call connect. It opens a small page on the user's
 computer where they create and paste their BOX token – the token never goes through the chat, so never ask for it in chat.
-Guide them briefly, wait until they say they're done, then call connection_status to confirm.`;
+Guide them briefly, then call connection_status with wait_seconds (e.g. 90) right away – it returns as soon as the token is saved,
+so the user doesn't have to come back and say they're done. If it returns timedOut, ask whether they need help, then wait again.`;
 
+const MAX_WAIT_SECONDS = 110; // stay below common MCP client request timeouts
 const confirmProp = {
   type: 'boolean',
   description: 'false/omitted = preview only (nothing saved). true = save. Only set true after the user approved the preview.',
@@ -46,8 +48,14 @@ export const TOOLS = [
   {
     name: 'connection_status',
     title: 'Check connection',
-    description: 'Check whether a working BOX token is set up. Returns connected true/false and the user\'s name. Never returns the token.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    description: 'Check whether a working BOX token is set up. Returns connected true/false and the user\'s name. Never returns the token. With wait_seconds, waits until the user has saved a token on the connect page (returns immediately when it happens) – call it right after connect.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        wait_seconds: { type: 'integer', minimum: 0, maximum: MAX_WAIT_SECONDS, default: 0, description: `If not connected yet, wait up to this many seconds for a token to be saved. 0 = check once. Max ${MAX_WAIT_SECONDS}. On timeout the result has timedOut: true.` },
+      },
+      additionalProperties: false,
+    },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
@@ -170,10 +178,13 @@ export async function callTool(name, args = {}, { client } = {}) {
         'In BOX: My Profile → scroll to "Access tokens" at the bottom → Create token → copy it (it is only shown once; it is valid for a year).',
         'Paste it on the page and click Save, then come back here.',
       ],
-      message: 'Guide the user through the steps, wait until they say they are done, then call connection_status. Do not ask for the token in chat.',
+      message: 'Guide the user through the steps, then immediately call connection_status with wait_seconds: 90 – it returns as soon as the token is saved. On timedOut, ask if they need help and wait again. Do not ask for the token in chat.',
     };
   }
-  if (name === 'connection_status') return connectionStatus();
+  if (name === 'connection_status') {
+    const secs = Math.max(0, Math.min(MAX_WAIT_SECONDS, Math.floor(Number(args.wait_seconds) || 0)));
+    return waitForConnection({ timeoutMs: secs * 1000 });
+  }
 
   client ??= await getClient();
   const today = toISODate(new Date());

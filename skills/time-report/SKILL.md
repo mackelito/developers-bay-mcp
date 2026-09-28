@@ -15,9 +15,9 @@ Run this when the user wants to get started, or when any tool returns `NO_TOKEN`
 2. Walk the user through it in a few short lines:
    - Click the link on the page to open their BOX profile, then scroll to **Access tokens** at the bottom.
    - Click **Create token** and copy it right away, because it is shown only once.
-   - Paste it on the page, click **Spara**, and come back here.
+   - Paste it on the page and click **Spara**. Claude notices automatically.
    Share the `url` from the result in case the browser did not open.
-3. Wait until the user says they are done, then call `connection_status`. When it shows `connected: true`, greet them by name and offer something useful, for example checking which days are missing this month.
+3. Right after giving the steps, call `connection_status` with `wait_seconds: 90`. It returns as soon as the token is saved, so the user doesn't have to come back and say they're done. When it shows `connected: true`, greet them by name and continue with what they originally asked for (or offer to check which days are missing this month). If it returns `timedOut: true`, ask briefly whether they need help, and call it again with `wait_seconds` when they reply.
 4. Never ask the user to paste the token into the chat. If they do it anyway, don't repeat it back, tell them to use the page instead, and suggest they delete that token in BOX and create a new one.
 
 ## Reporting workflow

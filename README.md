@@ -102,7 +102,7 @@ Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednes
 | Tool | What it does |
 | --- | --- |
 | `connect` | Guided setup: opens a local page where you paste your BOX token |
-| `connection_status` | Checks that the token works (never returns it) |
+| `connection_status` | Checks that the token works (never returns it). With `wait_seconds`, waits until the token has been saved on the connect page |
 | `list_time_reports` | Lists your reports |
 | `get_time_report` | Shows a month: every day, holidays, total and `missingWorkdays` |
 | `set_hours` | Sets hours and comments for specific days |
