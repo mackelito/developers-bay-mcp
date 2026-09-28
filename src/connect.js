@@ -27,8 +27,11 @@ export async function startConnect({ openBrowser = true, onSaved } = {}) {
     if (req.method === 'GET') return send(res, 200, page());
 
     if (req.method === 'POST') {
+      // The random secret in the path is the real protection. On top of that, reject posts
+      // coming from another site. Browsers may send "Origin: null" for form posts, so allow that,
+      // and compare against the Host header (the port can differ behind port forwarding).
       const origin = req.headers.origin;
-      if (origin && origin !== `http://127.0.0.1:${server.address().port}`) return send(res, 403, 'Forbidden');
+      if (origin && origin !== 'null' && origin !== `http://${req.headers.host}`) return send(res, 403, 'Forbidden');
       let body = '';
       for await (const c of req) {
         body += c;
@@ -109,7 +112,7 @@ function send(res, status, body) {
   res.writeHead(status, {
     'content-type': body.startsWith('<!doctype') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8',
     'cache-control': 'no-store',
-    'referrer-policy': 'no-referrer',
+    'referrer-policy': 'same-origin',
     'x-frame-options': 'DENY',
   });
   res.end(body);

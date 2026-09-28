@@ -26,6 +26,11 @@ test('connect page saves a verified token locally and status reports it', async 
   assert.match(html, /Create token/);
   assert.equal((await fetch(new URL('/connect/wrong', url))).status, 404);
 
+  const nullOrigin = await (await fetch(url, { method: 'POST', headers: { origin: 'null' }, body: new URLSearchParams({ token: '' }) })).text();
+  assert.match(nullOrigin, /Klistra in din token/);
+  const sameOrigin = await (await fetch(url, { method: 'POST', headers: { origin: new URL(url).origin }, body: new URLSearchParams({ token: '' }) })).text();
+  assert.match(sameOrigin, /Klistra in din token/);
+
   const empty = await (await fetch(url, { method: 'POST', body: new URLSearchParams({ token: '' }) })).text();
   assert.match(empty, /Klistra in din token/);
 
