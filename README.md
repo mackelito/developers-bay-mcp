@@ -33,7 +33,7 @@ This plugin adds the MCP tools and a skill that teaches Claude the workflow: che
 - **Cowork:** download **[devbay.plugin](https://github.com/mackelito/devbay/releases/latest/download/devbay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
 - **Claude Code:** `/plugin marketplace add mackelito/devbay`, then `/plugin install devbay@devbay`.
 
-After installing, say *"connect Developers Bay"* and Claude will guide you through setting up the token.
+After installing, run `/devbay:connect` (or just say *"connect Developers Bay"*) and Claude will guide you through setting up the token.
 
 ### Claude Code, Cursor, Windsurf, and the terminal
 
