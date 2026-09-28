@@ -103,3 +103,18 @@ test('several reports in a month → MULTIPLE_REPORTS with the options', async (
   const ok = await run('status', '2026-09', '--json', '--report', '501');
   assert.equal(JSON.parse(ok.stdout).id, '501');
 });
+
+test('session-start hook suggests connecting only when no token is configured', async () => {
+  const hook = (env) => new Promise((resolve) => {
+    execFile('node', ['cli/devbay.js', 'hook', 'session-start'], {
+      env: { PATH: process.env.PATH, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'devbay-')), HOME: tmpdir(), ...env },
+    }, (err, stdout) => resolve({ code: err?.code ?? 0, stdout }));
+  });
+  const none = await hook({});
+  assert.equal(none.code, 0);
+  assert.equal(JSON.parse(none.stdout).hookSpecificOutput.hookEventName, 'SessionStart');
+  assert.match(JSON.parse(none.stdout).hookSpecificOutput.additionalContext, /not connected/);
+  const withToken = await hook({ DEVBAY_TOKEN: 'x' });
+  assert.equal(withToken.code, 0);
+  assert.equal(withToken.stdout, '');
+});

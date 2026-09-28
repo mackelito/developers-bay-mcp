@@ -70,6 +70,8 @@ const holidays = !opts['no-holidays'];
 try {
   if (opts.help || !command || command === 'help') {
     process.stdout.write(HELP);
+  } else if (command === 'hook') {
+    await hook(args[0]);
   } else if (command === 'mcp') {
     const { runMcpServer } = await import('../src/mcp.js');
     await runMcpServer();
@@ -98,6 +100,24 @@ try {
 }
 
 // ---------------------------------------------------------------- commands
+
+/** Claude plugin hooks. Must be fast and never fail the session: no network, silent on errors. */
+async function hook(event) {
+  if (event !== 'session-start') return;
+  try {
+    const { token } = await resolveSettings();
+    if (token) return; // connected (or at least configured) – stay quiet
+    process.stdout.write(JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'SessionStart',
+        additionalContext:
+          'The devbay plugin (Developers Bay / BOX time reporting) is installed but not connected yet. ' +
+          'In your first reply, briefly offer once to connect it (run the connect skill / call the connect tool). ' +
+          'Keep it to one short sentence, answer the user\'s actual message first, and do not bring it up again if they decline.',
+      },
+    }) + '\n');
+  } catch { /* never block the session */ }
+}
 
 async function login() {
   const token = process.stdin.isTTY ? await promptHidden('API token: ') : (await readStdin()).trim();
