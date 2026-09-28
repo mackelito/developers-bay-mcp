@@ -27,7 +27,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: GitHub release
         run: |
-          cp dist/devbay-time-*.mcpb dist/devbay-time.mcpb
-          gh release create "$GITHUB_REF_NAME" dist/devbay-time-*.mcpb dist/devbay-time.mcpb dist/devbay-time.plugin --generate-notes
+          cp dist/devbay-*.mcpb dist/devbay.mcpb
+          gh release create "$GITHUB_REF_NAME" dist/devbay-*.mcpb dist/devbay.mcpb dist/devbay.plugin --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

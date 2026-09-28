@@ -1,5 +1,5 @@
 {
-  "name": "devbay-time",
+  "name": "devbay",
   "version": "0.1.0",
   "description": "Report worked hours to Developers Bay (BOX) by asking Claude \u2013 with preview before anything is saved.",
   "author": {
@@ -12,6 +12,6 @@
     "tidrapport",
     "consulting"
   ],
-  "homepage": "https://github.com/mackelito/devbay-time",
-  "repository": "https://github.com/mackelito/devbay-time"
+  "homepage": "https://github.com/mackelito/devbay",
+  "repository": "https://github.com/mackelito/devbay"
 }

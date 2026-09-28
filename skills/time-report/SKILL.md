@@ -1,5 +1,5 @@
 ---
-name: devbay-time-report
+name: time-report
 description: Reports and checks worked hours in the user's Developers Bay (BOX) time report. Use when the user says things like "tidrapportera", "rapportera tid", "fyll i veckan", "vilka dagar saknas", "report my hours", "fill in this week", "time report", or mentions Developers Bay / BOX hours.
 ---
 
@@ -19,5 +19,5 @@ Use the `devbay` MCP tools: `list_time_reports`, `get_time_report`, `set_hours`,
 - For a whole week, use `fill_week`. It fills only empty days and skips weekends and Swedish public holidays. Then use `set_hours` for the days that differ.
 - Mention it when a request touches a holiday or a weekend, and ask before filling one.
 - On `MULTIPLE_REPORTS`, ask which assignment the user means (`details.reports`) and pass `report_id`.
-- On `NO_TOKEN` or `AUTH`, tell the user to create a token in BOX (**API → API, create token**) and run `npx devbay-time login` in a terminal once. Never ask the user to paste the token into the chat.
+- On `NO_TOKEN` or `AUTH`, tell the user to create a token in BOX (**API → API, create token**) and run `npx devbay login` in a terminal once. Never ask the user to paste the token into the chat.
 - Hours are "HH:MM", with a maximum of 23:59 per day. Match the user's language (Swedish or English).

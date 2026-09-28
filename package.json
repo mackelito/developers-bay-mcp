@@ -1,5 +1,5 @@
 {
-  "name": "devbay-time",
+  "name": "devbay",
   "version": "0.1.0",
   "description": "Unofficial CLI and MCP server for reporting time to Developers Bay (BOX)",
   "type": "module",
@@ -31,10 +31,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mackelito/devbay-time.git"
+    "url": "git+https://github.com/mackelito/devbay.git"
   },
-  "homepage": "https://github.com/mackelito/devbay-time#readme",
+  "homepage": "https://github.com/mackelito/devbay#readme",
   "bugs": {
-    "url": "https://github.com/mackelito/devbay-time/issues"
+    "url": "https://github.com/mackelito/devbay/issues"
   }
 }

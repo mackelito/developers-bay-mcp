@@ -187,7 +187,7 @@ export async function handleMessage(msg, ctx = {}) {
       return reply({
         protocolVersion: SUPPORTED_VERSIONS.includes(requested) ? requested : SUPPORTED_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'devbay-time', title: 'Developers Bay time reporting', version: pkg.version },
+        serverInfo: { name: 'devbay', title: 'Developers Bay (unofficial)', version: pkg.version },
         instructions: INSTRUCTIONS,
       });
     }

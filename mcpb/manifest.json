@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
-  "name": "devbay-time",
-  "display_name": "Developers Bay time reporting",
+  "name": "devbay",
+  "display_name": "Developers Bay (unofficial)",
   "version": "0.0.0",
   "description": "Report your worked hours to Developers Bay (BOX) by just asking Claude.",
   "long_description": "Unofficial extension for consultants at Developers Bay. Ask Claude things like *\"Report 8h per day this week, but 6h on Wednesday with the comment 'dentist'\"* or *\"Which days am I missing in September?\"*. Every change is shown as a preview first and is only saved after you approve it. Weekends and Swedish public holidays are skipped automatically.\n\nYou need an API token from BOX: log in to box.developersbay.se and go to **API → API, create token**.",

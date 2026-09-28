@@ -1,4 +1,4 @@
-# devbay-time
+# devbay
 
 Report your hours to [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
 
@@ -20,7 +20,7 @@ You need an API token from BOX first: log in to [box.developersbay.se](https://b
 
 ### Claude Desktop, no terminal needed
 
-1. Download **[devbay-time.mcpb](https://github.com/mackelito/devbay-time/releases/latest/download/devbay-time.mcpb)**.
+1. Download **[devbay.mcpb](https://github.com/mackelito/devbay/releases/latest/download/devbay.mcpb)**.
 2. Double-click the file. Claude Desktop opens the installer.
 3. Paste your token and click **Install**.
 
@@ -30,35 +30,35 @@ Claude Desktop stores the token in your system keychain. Nothing else to install
 
 This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
 
-- **Cowork:** download **[devbay-time.plugin](https://github.com/mackelito/devbay-time/releases/latest/download/devbay-time.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
-- **Claude Code:** `/plugin marketplace add mackelito/devbay-time`, then `/plugin install devbay-time@devbay-time`.
+- **Cowork:** download **[devbay.plugin](https://github.com/mackelito/devbay/releases/latest/download/devbay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
+- **Claude Code:** `/plugin marketplace add mackelito/devbay`, then `/plugin install devbay@devbay`.
 
-The plugin reads your token from `~/.config/devbay/config.json`, so run `npx devbay-time login` once first.
+The plugin reads your token from `~/.config/devbay/config.json`, so run `npx devbay login` once first.
 
 ### Claude Code, Cursor, Windsurf, and the terminal
 
 ```sh
-npx devbay-time setup
+npx devbay setup
 ```
 
 `setup` asks for your token, checks that it works, and adds devbay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
 
-To use the CLI a lot, install it globally instead: `npm install -g devbay-time && devbay setup`.
+To use the CLI a lot, install it globally instead: `npm install -g devbay && devbay setup`.
 
 <details>
 <summary>Manual setup</summary>
 
-Save your token with `npx devbay-time login`, or set `DEVBAY_TOKEN`. The token is stored in `~/.config/devbay/config.json` with mode `600`. Then add this to your client's MCP config:
+Save your token with `npx devbay login`, or set `DEVBAY_TOKEN`. The token is stored in `~/.config/devbay/config.json` with mode `600`. Then add this to your client's MCP config:
 
 ```json
 {
   "mcpServers": {
-    "devbay": { "command": "npx", "args": ["-y", "devbay-time", "mcp"] }
+    "devbay": { "command": "npx", "args": ["-y", "devbay", "mcp"] }
   }
 }
 ```
 
-For Claude Code: `claude mcp add --scope user devbay -- npx -y devbay-time mcp`
+For Claude Code: `claude mcp add --scope user devbay -- npx -y devbay mcp`
 
 </details>
 
@@ -126,7 +126,7 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 ## Development
 
 ```sh
-git clone https://github.com/mackelito/devbay-time.git && cd devbay-time
+git clone https://github.com/mackelito/devbay.git && cd devbay
 npm link             # use your checkout as the global `devbay`
 npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/

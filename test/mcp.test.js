@@ -37,7 +37,7 @@ const call = async (name, args) => (await rpc('tools/call', { name, arguments: a
 test('initialize + tools/list', async () => {
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   assert.equal(init.result.protocolVersion, '2025-06-18');
-  assert.equal(init.result.serverInfo.name, 'devbay-time');
+  assert.equal(init.result.serverInfo.name, 'devbay');
   assert.ok(init.result.instructions.includes('confirm=true'));
   proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list');

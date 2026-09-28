@@ -8,10 +8,10 @@ import { serverEntry, jsonClients, writeServerEntry, readServerEntry } from '../
 import { startFakeApi } from '../test-support/fake-api.js';
 
 test('serverEntry uses npx when run from the npx cache, else absolute paths', () => {
-  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/devbay-time/bin/devbay.js' });
-  assert.deepEqual(npx.args, ['-y', 'devbay-time', 'mcp']);
-  const local = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/Projects/devbay-time/bin/devbay.js' });
-  assert.deepEqual(local, { command: '/opt/node/bin/node', args: ['/Users/x/Projects/devbay-time/bin/devbay.js', 'mcp'] });
+  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/devbay/bin/devbay.js' });
+  assert.deepEqual(npx.args, ['-y', 'devbay', 'mcp']);
+  const local = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/Projects/devbay/bin/devbay.js' });
+  assert.deepEqual(local, { command: '/opt/node/bin/node', args: ['/Users/x/Projects/devbay/bin/devbay.js', 'mcp'] });
 });
 
 test('jsonClients knows where Claude Desktop lives per platform', () => {

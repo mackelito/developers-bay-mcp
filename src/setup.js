@@ -17,7 +17,7 @@ export function serverEntry({ execPath = process.execPath, script = fileURLToPat
   const viaNpx = /[\\/]_npx[\\/]/.test(script);
   if (viaNpx) {
     const npx = join(dirname(execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');
-    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'devbay-time', 'mcp'] };
+    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'devbay', 'mcp'] };
   }
   return { command: execPath, args: [script, 'mcp'] };
 }
