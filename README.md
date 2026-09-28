@@ -1,6 +1,6 @@
 # developers-bay
 
-Report your hours to [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
+Report your hours and look up your CV in [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
 
 ```
 $ developers-bay week
@@ -75,6 +75,8 @@ developers-bay week 7.5 --last         # last week, 7.5h/day
 developers-bay fill                    # 8h on every empty workday this month up to today
 developers-bay fill 2026-08 --to-end   # a whole month
 developers-bay reports                 # list your time reports
+developers-bay cvs                     # list your CVs
+developers-bay cv                      # show your primary CV (or: developers-bay cv <id>)
 ```
 
 Before saving, developers-bay shows what will change and asks you to confirm. Other options:
@@ -108,6 +110,8 @@ Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednes
 | `set_hours` | Sets hours and comments for specific days |
 | `fill_week` | Fills this or last week's workdays |
 | `fill_month` | Fills a month's workdays |
+| `list_cvs` | Lists your CVs (the primary one is flagged) |
+| `get_cv` | Shows a CV: roles, skills with level, languages, experiences and qualifications |
 
 The write tools only return a **preview** until they are called with `confirm: true`. The server's instructions tell the assistant to show you that preview and wait for your OK before saving.
 

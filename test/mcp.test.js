@@ -41,7 +41,7 @@ test('initialize + tools/list', async () => {
   assert.ok(init.result.instructions.includes('confirm=true'));
   proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list');
-  assert.deepEqual(list.result.tools.map((t) => t.name), ['connect', 'connection_status', 'list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month']);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['connect', 'connection_status', 'list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month', 'list_cvs', 'get_cv']);
 });
 
 test('get_time_report returns structured content', async () => {
@@ -77,4 +77,26 @@ test('errors come back as isError with a code', async () => {
   assert.match(res.content[0].text, /Invalid hours/);
   const unknown = await rpc('tools/call', { name: 'nope', arguments: {} });
   assert.equal(unknown.error.code, -32602);
+});
+
+test('list_cvs lists the current user\'s CVs', async () => {
+  const res = await call('list_cvs', {});
+  assert.equal(res.isError, false);
+  assert.deepEqual(res.structuredContent.cvs.map((c) => [c.id, c.primary, c.language]), [['70', false, 'en'], ['71', true, 'sv']]);
+  assert.equal(api.state.requests.find((r) => r.query.includes('cvs(')).variables.userId, '1');
+});
+
+test('get_cv defaults to the primary CV, sorts newest first and flags hidden items', async () => {
+  const cv = (await call('get_cv', {})).structuredContent;
+  assert.equal(cv.id, '71');
+  assert.deepEqual(cv.roles, ['Fullstack developer']);
+  assert.deepEqual(cv.skills, [{ name: 'JavaScript', level: 5 }, { name: 'COBOL', level: 1, hidden: true }]);
+  assert.deepEqual(cv.experiences.map((e) => [e.customer, e.from, e.to, e.ongoing]), [['Shop', '2022-02-01', null, true], ['Bank', '2019-01-01', '2021-06-30', false]]);
+});
+
+test('get_cv by id, and NOT_FOUND for an unknown id', async () => {
+  assert.equal((await call('get_cv', { cv_id: '70' })).structuredContent.title, 'Developer');
+  const res = await call('get_cv', { cv_id: '999' });
+  assert.equal(res.isError, true);
+  assert.equal(JSON.parse(res.content[0].text).error.code, 'NOT_FOUND');
 });

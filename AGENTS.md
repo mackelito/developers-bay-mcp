@@ -9,6 +9,7 @@ This file is for AI agents working **on** this repo, and for agents **using** th
 - Writes are two-step. Call a write tool without `confirm` (or run with `--dry-run`), show the user the preview, and only save with `confirm: true` (or `--yes`) after they say yes.
 - Only report hours the user asked for. Don't make up comments. Ask before you fill holidays or weekends.
 - On `MULTIPLE_REPORTS`, ask the user which assignment they mean. The options are in `details.reports`. Then pass `report_id`.
+- CVs are read-only: `list_cvs` and `get_cv` (or `developers-bay cvs` / `cv [id]` with `--json`).
 - Hours are "HH:MM" strings with a maximum of 23:59 per day. Input can also be `8`, `7.5` or `"7:30"`.
 
 ## Working on the code

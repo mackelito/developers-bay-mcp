@@ -27,6 +27,27 @@ export const UPDATE_TIME_REPORT = `mutation UpdateTimeReport($id: ID!, $input: U
   updateTimeReport(id: $id, input: $input) { ${REPORT_FIELDS} }
 }`;
 
+const CV_FIELDS = `
+  id name title description primary
+  language { code name }
+  skills { id name label pivot { level cvVisible } }
+  languages { code name pivot { level } }
+  workingRoles { id name }
+  industries { id name }
+  experiences { id startedAt endedAt ongoing customer position technologies description cvVisible }
+  qualifications { id startedAt endedAt ongoing title description cvVisible }
+`;
+
+export const GET_CURRENT_USER = `query GetCurrentUser { currentUser { id firstName lastName } }`;
+
+export const GET_CVS = `query GetCvs($userId: ID!) {
+  cvs(userId: $userId) { ${CV_FIELDS} }
+}`;
+
+export const GET_CV = `query GetCv($id: ID) {
+  cv(id: $id) { ${CV_FIELDS} }
+}`;
+
 import { DevbayError } from './core.js';
 
 export class ApiError extends DevbayError {}
@@ -57,6 +78,9 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
       body = await res.json();
     } catch {
       throw new ApiError('API', `Unexpected response from API (HTTP ${res.status})`);
+    }
+    if (body.errors?.some((e) => /unauthenticated|unauthorized/i.test(e.message))) {
+      throw new ApiError('AUTH', 'The API rejected the token. Create a new one in BOX under "API, create token" and run "developers-bay login".');
     }
     if (!res.ok || body.errors) {
       const msg = body.errors ? body.errors.map((e) => e.message).join('; ') : `HTTP ${res.status}`;
@@ -93,6 +117,31 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
     async updateReport(id, input) {
       const data = await gql(UPDATE_TIME_REPORT, { id: String(id), input });
       return data.updateTimeReport;
+    },
+
+    /** The token owner's user id. Falls back to the user on the time reports if currentUser isn't available. */
+    async currentUserId() {
+      try {
+        const id = (await gql(GET_CURRENT_USER)).currentUser?.id;
+        if (id) return String(id);
+      } catch (err) {
+        if (err.code !== 'API') throw err;
+      }
+      const id = (await this.listReports({ max: 1 }))[0]?.usage?.id;
+      if (!id) throw new ApiError('NO_USER', 'Could not work out your user id. Pass it explicitly.');
+      return String(id);
+    },
+
+    /** All CVs of a user (default: the token owner). */
+    async listCvs(userId) {
+      const data = await gql(GET_CVS, { userId: String(userId ?? (await this.currentUserId())) });
+      return data.cvs || [];
+    },
+
+    async getCv(id) {
+      const data = await gql(GET_CV, { id: String(id) });
+      if (!data.cv) throw new ApiError('NOT_FOUND', `CV ${id} not found`);
+      return data.cv;
     },
   };
 }

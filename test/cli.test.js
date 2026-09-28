@@ -118,3 +118,34 @@ test('session-start hook suggests connecting only when no token is configured', 
   assert.equal(withToken.code, 0);
   assert.equal(withToken.stdout, '');
 });
+
+test('cvs lists CVs and cv shows the primary one', async () => {
+  const list = await run('cvs');
+  assert.equal(list.code, 0, list.stderr);
+  assert.match(list.stdout, /71 +sv +Utvecklare {2}\(primary\)/);
+  const cv = await run('cv');
+  assert.equal(cv.code, 0, cv.stderr);
+  assert.match(cv.stdout, /CV 71 · Test User · Utvecklare · primary/);
+  assert.match(cv.stdout, /Skills: JavaScript \(5\)\n/);
+  assert.match(cv.stdout, /2022-02-01 – now {2}Tech lead @ Shop/);
+});
+
+test('cv --json by id', async () => {
+  const r = await run('cv', '70', '--json');
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).title, 'Developer');
+});
+
+test('cvs falls back to the user on the time reports when currentUser is unavailable', async () => {
+  api.state.noCurrentUser = true;
+  const r = await run('cvs', '--json');
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).cvs.length, 2);
+});
+
+test('an "Unauthenticated." GraphQL error is reported as AUTH', async () => {
+  api.state.unauthenticated = true;
+  const r = await run('reports', '--json');
+  assert.equal(r.code, 1);
+  assert.equal(JSON.parse(r.stdout).error.code, 'AUTH');
+});

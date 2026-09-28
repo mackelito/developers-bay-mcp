@@ -4,13 +4,13 @@
     "name": "Markus Thiel"
   },
   "metadata": {
-    "description": "Unofficial tools for reporting time to Developers Bay (BOX)."
+    "description": "Unofficial tools for time reporting and CVs in Developers Bay (BOX)."
   },
   "plugins": [
     {
       "name": "developers-bay",
       "source": "./",
-      "description": "Report worked hours to Developers Bay (BOX) by asking Claude."
+      "description": "Report worked hours and read your CV in Developers Bay (BOX) by asking Claude."
     }
   ]
 }

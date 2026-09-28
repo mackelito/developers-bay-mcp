@@ -9,6 +9,7 @@ import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
 import {
   DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
   weekChanges, monthChanges, planChanges, savePlans, describePlans,
+  summarizeCv, summarizeCvListItem, resolveCv,
 } from './core.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -19,6 +20,7 @@ There is one time report per month (and assignment); each day has hours in "HH:M
 Workflow: call get_time_report first to see what is already reported. Write tools (set_hours, fill_week, fill_month)
 only preview changes unless confirm=true – show the preview to the user and get their OK before calling again with confirm=true.
 Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
+CVs: list_cvs and get_cv read the user's CV(s) in BOX (skills, roles, experiences, qualifications). They are read-only.
 Setup: if a tool returns NO_TOKEN or AUTH (or the user wants to get started), call connect. It opens a small page on the user's
 computer where they create and paste their BOX token – the token never goes through the chat, so never ask for it in chat.
 Guide them briefly, then call connection_status with wait_seconds (e.g. 90) right away – it returns as soon as the token is saved,
@@ -144,6 +146,24 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
+  {
+    name: 'list_cvs',
+    title: 'List CVs',
+    description: 'List the user\'s CVs in Developers Bay (a user can have several, e.g. one per language). The primary one is flagged.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'get_cv',
+    title: 'Get CV',
+    description: 'Get a CV: title, description, roles, industries, skills with level, languages, experiences and qualifications (newest first). Items hidden from the CV are flagged hidden: true. Defaults to the primary CV.',
+    inputSchema: {
+      type: 'object',
+      properties: { cv_id: { type: 'string', description: 'CV id from list_cvs. Omit for the primary CV.' } },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
 ];
 
 async function getClient() {
@@ -217,6 +237,12 @@ export async function callTool(name, args = {}, { client } = {}) {
       const changes = monthChanges(parseMonth(args.month), parseHours(args.hours ?? 8), { toEnd: !!args.to_end, holidays: !args.include_holidays });
       return write(client, changes, { onlyEmpty: !args.overwrite, reportId: args.report_id, confirm: args.confirm === true });
     }
+
+    case 'list_cvs':
+      return { cvs: (await client.listCvs()).map(summarizeCvListItem) };
+
+    case 'get_cv':
+      return summarizeCv(await resolveCv(client, args.cv_id));
 
     default:
       throw new DevbayError('UNKNOWN_TOOL', `Unknown tool: ${name}`);

@@ -7,6 +7,7 @@ import { parseHours, parseDate, parseMonth } from '../src/lib.js';
 import {
   DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
   weekChanges, monthChanges, planChanges, savePlans, describePlans,
+  summarizeCv, summarizeCvListItem, resolveCv,
 } from '../src/core.js';
 
 const HELP = `developers-bay – report time to Developers Bay (BOX) from the terminal
@@ -20,6 +21,8 @@ Usage:
   developers-bay set <date> <hours> [comment]  Set hours for a day, e.g. "developers-bay set today 8"
   developers-bay week [hours]                  Fill empty workdays Mon–Fri this week (default 8h)
   developers-bay fill [YYYY-MM] [hours]        Fill empty workdays in a month up to today (default 8h)
+  developers-bay cvs                           List your CVs
+  developers-bay cv [id]                       Show a CV (default: your primary CV)
   developers-bay mcp                           Run as an MCP server (stdio) for AI assistants
 
 Dates:  today | yesterday | YYYY-MM-DD | MM-DD | DD
@@ -92,6 +95,10 @@ try {
     await write(weekChanges(parseHours(args[0] ?? 8), { last: opts.last, holidays }), { onlyEmpty: !opts.overwrite });
   } else if (command === 'fill') {
     await fill(args);
+  } else if (command === 'cvs') {
+    await cvs();
+  } else if (command === 'cv') {
+    await cv(args[0]);
   } else {
     throw new DevbayError('USAGE', `Unknown command "${command}". Run "developers-bay --help".`);
   }
@@ -254,6 +261,19 @@ async function fill(args) {
   await write(changes, { onlyEmpty: !opts.overwrite });
 }
 
+async function cvs() {
+  const list = (await (await getClient()).listCvs()).map(summarizeCvListItem);
+  out(
+    { cvs: list },
+    list.length ? list.map((c) => `${c.id.padEnd(8)} ${(c.language ?? '').padEnd(3)} ${c.title ?? c.name ?? ''}${c.primary ? '  (primary)' : ''}`).join('\n') : 'No CVs found.',
+  );
+}
+
+async function cv(id) {
+  const summary = summarizeCv(await resolveCv(await getClient(), id));
+  out(summary, formatCv(summary));
+}
+
 // ---------------------------------------------------------------- writes
 
 async function write(changes, { onlyEmpty = false } = {}) {
@@ -324,6 +344,25 @@ function formatSummary(s) {
     lines.push(`  ${e.type.padEnd(14)}  ${e.hours}${e.usageFee ? ` @ ${e.usageFee}` : ''}${e.comment ? `  ${e.comment}` : ''}`);
   }
   lines.push('', `  Total: ${s.totalHours}`);
+  return lines.join('\n');
+}
+
+function formatCv(c) {
+  const when = (x) => `${x.from ?? '?'} – ${x.ongoing ? 'now' : x.to ?? '?'}`;
+  const lines = [`CV ${c.id} · ${[c.name, c.title].filter(Boolean).join(' · ')}${c.primary ? ' · primary' : ''}`];
+  if (c.description) lines.push('', c.description);
+  if (c.roles.length) lines.push('', `Roles: ${c.roles.join(', ')}`);
+  if (c.industries.length) lines.push(`Industries: ${c.industries.join(', ')}`);
+  if (c.skills.length) lines.push(`Skills: ${c.skills.filter((s) => !s.hidden).map((s) => (s.level ? `${s.name} (${s.level})` : s.name)).join(', ')}`);
+  if (c.languages.length) lines.push(`Languages: ${c.languages.map((l) => l.name ?? l.code).join(', ')}`);
+  if (c.experiences.length) {
+    lines.push('', 'Experience:');
+    for (const e of c.experiences) lines.push(`  ${when(e)}  ${[e.position, e.customer].filter(Boolean).join(' @ ')}${e.hidden ? '  [hidden]' : ''}`);
+  }
+  if (c.qualifications.length) {
+    lines.push('', 'Qualifications:');
+    for (const q of c.qualifications) lines.push(`  ${when(q)}  ${q.title ?? ''}${q.hidden ? '  [hidden]' : ''}`);
+  }
   return lines.join('\n');
 }
 
