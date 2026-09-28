@@ -31,10 +31,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mackelito/devbay.git"
+    "url": "git+https://github.com/mackelito/developers-bay.git"
   },
-  "homepage": "https://github.com/mackelito/devbay#readme",
+  "homepage": "https://github.com/mackelito/developers-bay#readme",
   "bugs": {
-    "url": "https://github.com/mackelito/devbay/issues"
+    "url": "https://github.com/mackelito/developers-bay/issues"
   }
 }
