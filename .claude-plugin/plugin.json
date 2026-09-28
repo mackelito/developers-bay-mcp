@@ -1,10 +1,17 @@
 {
   "name": "devbay-time",
   "version": "0.1.0",
-  "description": "Report worked hours to Developers Bay (BOX) by asking Claude – with preview before anything is saved.",
+  "description": "Report worked hours to Developers Bay (BOX) by asking Claude \u2013 with preview before anything is saved.",
   "author": {
     "name": "Markus Thiel"
   },
   "license": "MIT",
-  "keywords": ["developers bay", "time report", "tidrapport", "consulting"]
+  "keywords": [
+    "developers bay",
+    "time report",
+    "tidrapport",
+    "consulting"
+  ],
+  "homepage": "https://github.com/mackelito/devbay-time",
+  "repository": "https://github.com/mackelito/devbay-time"
 }

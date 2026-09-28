@@ -20,7 +20,7 @@ You need an API token from BOX first: log in to [box.developersbay.se](https://b
 
 ### Claude Desktop, no terminal needed
 
-1. Download **[devbay-time.mcpb](../../releases/latest/download/devbay-time.mcpb)**.
+1. Download **[devbay-time.mcpb](https://github.com/mackelito/devbay-time/releases/latest/download/devbay-time.mcpb)**.
 2. Double-click the file. Claude Desktop opens the installer.
 3. Paste your token and click **Install**.
 
@@ -30,8 +30,8 @@ Claude Desktop stores the token in your system keychain. Nothing else to install
 
 This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
 
-- **Cowork:** download **[devbay-time.plugin](../../releases/latest/download/devbay-time.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
-- **Claude Code:** `/plugin marketplace add <github-user>/devbay-time`, then `/plugin install devbay-time@devbay-time`.
+- **Cowork:** download **[devbay-time.plugin](https://github.com/mackelito/devbay-time/releases/latest/download/devbay-time.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
+- **Claude Code:** `/plugin marketplace add mackelito/devbay-time`, then `/plugin install devbay-time@devbay-time`.
 
 The plugin reads your token from `~/.config/devbay/config.json`, so run `npx devbay-time login` once first.
 
@@ -126,7 +126,7 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 ## Development
 
 ```sh
-git clone <repo-url> && cd devbay-time
+git clone https://github.com/mackelito/devbay-time.git && cd devbay-time
 npm link             # use your checkout as the global `devbay`
 npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/

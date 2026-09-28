@@ -28,5 +28,13 @@
     "mcp-server"
   ],
   "author": "Markus Thiel",
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mackelito/devbay-time.git"
+  },
+  "homepage": "https://github.com/mackelito/devbay-time#readme",
+  "bugs": {
+    "url": "https://github.com/mackelito/devbay-time/issues"
+  }
 }
