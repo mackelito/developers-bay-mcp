@@ -54,7 +54,7 @@ test('devbay setup --yes configures installed clients only', async () => {
   mkdirSync(desktop.dir, { recursive: true });
 
   const r = await new Promise((resolve) => {
-    execFile('node', ['bin/devbay.js', 'setup', '--yes', '--json'], {
+    execFile('node', ['cli/devbay.js', 'setup', '--yes', '--json'], {
       env: { PATH: dirname(process.execPath), HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: xdg, APPDATA: join(home, 'AppData', 'Roaming'), DEVBAY_TOKEN: 'secret', DEVBAY_API_URL: api.url },
     }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout, stderr }));
   });

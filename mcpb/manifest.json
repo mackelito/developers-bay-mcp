@@ -13,10 +13,10 @@
   "keywords": ["developers bay", "time report", "tidrapport", "consulting"],
   "server": {
     "type": "node",
-    "entry_point": "bin/devbay.js",
+    "entry_point": "cli/devbay.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/bin/devbay.js", "mcp"],
+      "args": ["${__dirname}/cli/devbay.js", "mcp"],
       "env": {
         "DEVBAY_TOKEN": "${user_config.token}"
       }

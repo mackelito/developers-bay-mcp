@@ -3,6 +3,9 @@
   "owner": {
     "name": "Markus Thiel"
   },
+  "metadata": {
+    "description": "Unofficial tools for reporting time to Developers Bay (BOX)."
+  },
   "plugins": [
     {
       "name": "devbay-time",

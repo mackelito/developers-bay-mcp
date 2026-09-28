@@ -4,10 +4,10 @@
   "description": "Unofficial CLI and MCP server for reporting time to Developers Bay (BOX)",
   "type": "module",
   "bin": {
-    "devbay": "bin/devbay.js"
+    "devbay": "cli/devbay.js"
   },
   "files": [
-    "bin",
+    "cli",
     "src"
   ],
   "scripts": {

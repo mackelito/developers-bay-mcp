@@ -13,7 +13,7 @@ export const SERVER_NAME = 'devbay';
  * otherwise at this checkout / global install. Absolute paths, because GUI apps
  * like Claude Desktop don't get your shell's PATH (nvm, volta, …).
  */
-export function serverEntry({ execPath = process.execPath, script = fileURLToPath(new URL('../bin/devbay.js', import.meta.url)) } = {}) {
+export function serverEntry({ execPath = process.execPath, script = fileURLToPath(new URL('../cli/devbay.js', import.meta.url)) } = {}) {
   const viaNpx = /[\\/]_npx[\\/]/.test(script);
   if (viaNpx) {
     const npx = join(dirname(execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');

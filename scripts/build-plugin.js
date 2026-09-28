@@ -23,7 +23,7 @@ function copy(src, dest) {
 rmSync(stage, { recursive: true, force: true });
 rmSync(out, { force: true });
 mkdirSync(stage, { recursive: true });
-for (const p of ['.mcp.json', 'skills', 'bin', 'src', 'package.json', 'README.md', 'LICENSE']) copy(join(root, p), join(stage, p));
+for (const p of ['.mcp.json', 'skills', 'cli', 'src', 'package.json', 'README.md', 'LICENSE']) copy(join(root, p), join(stage, p));
 mkdirSync(join(stage, '.claude-plugin'));
 const manifest = JSON.parse(readFileSync(join(root, '.claude-plugin', 'plugin.json'), 'utf8'));
 manifest.version = pkg.version;

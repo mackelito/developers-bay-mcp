@@ -24,7 +24,7 @@ function copy(src, dest) {
   }
 }
 
-for (const p of ['bin', 'src', 'package.json', 'LICENSE', 'README.md']) copy(join(root, p), join(stage, p));
+for (const p of ['cli', 'src', 'package.json', 'LICENSE', 'README.md']) copy(join(root, p), join(stage, p));
 copy(join(root, 'mcpb', 'icon.png'), join(stage, 'icon.png'));
 
 const manifest = JSON.parse(readFileSync(join(root, 'mcpb', 'manifest.json'), 'utf8'));

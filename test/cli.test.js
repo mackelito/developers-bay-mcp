@@ -14,7 +14,7 @@ beforeEach(() => api.reset());
 
 function run(...args) {
   return new Promise((resolve) => {
-    execFile('node', ['bin/devbay.js', ...args], {
+    execFile('node', ['cli/devbay.js', ...args], {
       env: { ...process.env, DEVBAY_TOKEN: 'secret', DEVBAY_API_URL: api.url, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'devbay-')) },
     }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout, stderr }));
   });

@@ -13,7 +13,7 @@ const waiting = new Map();
 
 before(async () => {
   api = await startFakeApi();
-  proc = spawn('node', ['bin/devbay.js', 'mcp'], {
+  proc = spawn('node', ['cli/devbay.js', 'mcp'], {
     env: { ...process.env, DEVBAY_TOKEN: 'secret', DEVBAY_API_URL: api.url, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'devbay-')) },
   });
   createInterface({ input: proc.stdout }).on('line', (line) => {
