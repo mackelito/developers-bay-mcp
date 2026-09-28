@@ -1,6 +1,6 @@
 {
   "name": "developers-bay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Report worked hours and read your CV in Developers Bay (BOX) by asking Claude \u2013 with preview before anything is saved.",
   "author": {
     "name": "Markus Thiel"

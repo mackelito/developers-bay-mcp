@@ -1,6 +1,6 @@
 {
   "name": "developers-bay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Unofficial CLI and MCP server for time reporting and CVs in Developers Bay (BOX)",
   "type": "module",
   "bin": {
