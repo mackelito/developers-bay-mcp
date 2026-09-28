@@ -1,6 +1,6 @@
 ---
 name: connect
-description: Connects the user's Developers Bay (BOX) account to Claude by guiding them through creating and saving an API token. Use when the user runs /devbay:connect, says "koppla Developers Bay", "logga in på BOX", "connect devbay", or has just installed the devbay plugin.
+description: Connects the user's Developers Bay (BOX) account to Claude by guiding them through creating and saving an API token. Use when the user runs /developers-bay:connect, says "koppla Developers Bay", "logga in på BOX", "connect developers-bay", "connect devbay", or has just installed the developers-bay plugin.
 ---
 
 # Connect Developers Bay

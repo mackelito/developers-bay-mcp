@@ -13,8 +13,8 @@ const waiting = new Map();
 
 before(async () => {
   api = await startFakeApi();
-  proc = spawn('node', ['cli/devbay.js', 'mcp'], {
-    env: { ...process.env, DEVBAY_TOKEN: 'secret', DEVBAY_API_URL: api.url, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'devbay-')) },
+  proc = spawn('node', ['cli/developers-bay.js', 'mcp'], {
+    env: { ...process.env, DEVELOPERS_BAY_TOKEN: 'secret', DEVELOPERS_BAY_API_URL: api.url, XDG_CONFIG_HOME: mkdtempSync(join(tmpdir(), 'developers-bay-')) },
   });
   createInterface({ input: proc.stdout }).on('line', (line) => {
     const msg = JSON.parse(line);
@@ -37,7 +37,7 @@ const call = async (name, args) => (await rpc('tools/call', { name, arguments: a
 test('initialize + tools/list', async () => {
   const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
   assert.equal(init.result.protocolVersion, '2025-06-18');
-  assert.equal(init.result.serverInfo.name, 'devbay');
+  assert.equal(init.result.serverInfo.name, 'developers-bay');
   assert.ok(init.result.instructions.includes('confirm=true'));
   proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list');

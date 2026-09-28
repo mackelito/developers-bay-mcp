@@ -8,10 +8,10 @@ import { startFakeApi } from '../test-support/fake-api.js';
 let api, xdg;
 before(async () => {
   api = await startFakeApi();
-  xdg = mkdtempSync(join(tmpdir(), 'devbay-connect-'));
+  xdg = mkdtempSync(join(tmpdir(), 'developers-bay-connect-'));
   process.env.XDG_CONFIG_HOME = xdg;
-  process.env.DEVBAY_API_URL = api.url;
-  delete process.env.DEVBAY_TOKEN;
+  process.env.DEVELOPERS_BAY_API_URL = api.url;
+  delete process.env.DEVELOPERS_BAY_TOKEN;
 });
 after(() => api.close());
 
@@ -38,7 +38,7 @@ test('connect page saves a verified token locally and status reports it', async 
   assert.match(done, /Klart/);
   assert.match(done, /Test User/);
 
-  const file = join(xdg, 'devbay', 'config.json');
+  const file = join(xdg, 'developers-bay', 'config.json');
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).token, 'secret-token');
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
   assert.equal(api.state.requests.at(-1).auth, 'Bearer secret-token');
@@ -83,4 +83,23 @@ test('waitForConnection returns as soon as a token is saved, and times out other
   const again = await waitForConnection({ timeoutMs: 5000 });
   assert.equal(again.connected, true);
   assert.equal(again.waitedSeconds, undefined);
+});
+
+test('config from before the rename (~/.config/devbay) and DEVBAY_TOKEN still work', async () => {
+  const { readConfig, writeConfig, legacyConfigPath, configPath, envToken } = await import('../src/config.js');
+  const { mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+  const { dirname } = await import('node:path');
+  rmSync(configPath(), { force: true });
+  mkdirSync(dirname(legacyConfigPath()), { recursive: true });
+  writeFileSync(legacyConfigPath(), JSON.stringify({ token: 'old-token' }));
+  assert.equal((await readConfig()).token, 'old-token');
+  await writeConfig({ token: 'new-token' });
+  assert.equal((await readConfig()).token, 'new-token');
+
+  process.env.DEVBAY_TOKEN = 'legacy-env';
+  assert.equal(envToken(), 'legacy-env');
+  process.env.DEVELOPERS_BAY_TOKEN = 'new-env';
+  assert.equal(envToken(), 'new-env');
+  delete process.env.DEVBAY_TOKEN;
+  delete process.env.DEVELOPERS_BAY_TOKEN;
 });

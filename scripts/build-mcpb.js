@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds dist/devbay-<version>.mcpb – a one-click Claude Desktop Extension.
+// Builds dist/developers-bay-<version>.mcpb – a one-click Claude Desktop Extension.
 // Usage: npm run build:mcpb
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { TOOLS } from '../src/mcp.js';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const stage = join(root, 'dist', 'mcpb');
-const out = join(root, 'dist', `devbay-${pkg.version}.mcpb`);
+const out = join(root, 'dist', `developers-bay-${pkg.version}.mcpb`);
 
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });

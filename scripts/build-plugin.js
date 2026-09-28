@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds dist/devbay.plugin – a Claude (Cowork / Claude Code) plugin with the MCP server bundled.
+// Builds dist/developers-bay.plugin – a Claude (Cowork / Claude Code) plugin with the MCP server bundled.
 // The repo root itself is the plugin; this just zips the files the plugin needs.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const stage = join(root, 'dist', 'plugin');
-const out = join(root, 'dist', 'devbay.plugin');
+const out = join(root, 'dist', 'developers-bay.plugin');
 
 function copy(src, dest) {
   if (statSync(src).isDirectory()) {

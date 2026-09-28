@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { createClient } from './api.js';
-import { readConfig, writeConfig, resolveSettings } from './config.js';
+import { readConfig, writeConfig, resolveSettings, envToken } from './config.js';
 
 export const BOX_PROFILE_URL = 'https://box.developersbay.se/profile';
 const TIMEOUT_MS = 15 * 60 * 1000;
@@ -90,7 +90,7 @@ export async function connectionStatus() {
   try {
     const reports = await createClient({ token, url }).listReports({ max: 1 });
     const r = reports[0];
-    return { connected: true, user: [r?.usage?.firstName, r?.usage?.lastName].filter(Boolean).join(' ') || null, source: process.env.DEVBAY_TOKEN ? 'env' : 'config' };
+    return { connected: true, user: [r?.usage?.firstName, r?.usage?.lastName].filter(Boolean).join(' ') || null, source: envToken() ? 'env' : 'config' };
   } catch (err) {
     if (err.code === 'AUTH') return { connected: false, reason: 'AUTH' };
     throw err;
@@ -99,13 +99,13 @@ export async function connectionStatus() {
 
 /**
  * Like connectionStatus, but if not connected yet, wait (up to timeoutMs) for a new token to be saved –
- * from the connect page, `devbay login`, or anything else that writes the config file.
+ * from the connect page, `developers-bay login`, or anything else that writes the config file.
  * Lets the assistant call this right after `connect` instead of asking the user to say "done".
  */
 export async function waitForConnection({ timeoutMs = 0, intervalMs = 500 } = {}) {
   const first = await connectionStatus();
   // An env token can't change while we wait, so there is nothing to wait for.
-  if (first.connected || timeoutMs <= 0 || process.env.DEVBAY_TOKEN) return first;
+  if (first.connected || timeoutMs <= 0 || envToken()) return first;
 
   const started = Date.now();
   const deadline = started + timeoutMs;
@@ -162,10 +162,10 @@ function page({ error, done, name } = {}) {
          <input name="token" type="password" autocomplete="off" autofocus placeholder="Klistra in token" required>
          <button type="submit">Spara</button>
        </form>
-       <p class="note">Token sparas bara på din dator (~/.config/devbay) och skickas bara till Developers Bay. Claude ser den aldrig.</p>
+       <p class="note">Token sparas bara på din dator (~/.config/developers-bay) och skickas bara till Developers Bay. Claude ser den aldrig.</p>
        <p class="en">English: open your BOX profile, scroll to <b>Access tokens</b> at the bottom, click <b>Create token</b> and paste it above. It is stored only on this computer.</p>`;
   return `<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>devbay – koppla BOX</title>
+<title>developers-bay – koppla BOX</title>
 <style>
   :root{color-scheme:light dark;--bg:#f6f5f2;--card:#fff;--fg:#1b1f24;--muted:#5f6670;--accent:#142234;--gold:#f5c451;--err:#b3261e}
   @media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1c1f24;--fg:#e8e6e1;--muted:#a0a6ad;--accent:#f5c451;--err:#ff8a80}}

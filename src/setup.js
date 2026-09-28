@@ -1,11 +1,12 @@
-// "devbay setup": find installed AI clients and add the devbay MCP server to them.
+// "developers-bay setup": find installed AI clients and add the developers-bay MCP server to them.
 import { existsSync, readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname, delimiter } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const SERVER_NAME = 'devbay';
+export const SERVER_NAME = 'developers-bay';
+const LEGACY_SERVER_NAME = 'devbay'; // name before the rename; removed when we add the new one
 
 /**
  * How AI clients should start the server.
@@ -13,11 +14,11 @@ export const SERVER_NAME = 'devbay';
  * otherwise at this checkout / global install. Absolute paths, because GUI apps
  * like Claude Desktop don't get your shell's PATH (nvm, volta, …).
  */
-export function serverEntry({ execPath = process.execPath, script = fileURLToPath(new URL('../cli/devbay.js', import.meta.url)) } = {}) {
+export function serverEntry({ execPath = process.execPath, script = fileURLToPath(new URL('../cli/developers-bay.js', import.meta.url)) } = {}) {
   const viaNpx = /[\\/]_npx[\\/]/.test(script);
   if (viaNpx) {
     const npx = join(dirname(execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');
-    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'devbay', 'mcp'] };
+    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'developers-bay', 'mcp'] };
   }
   return { command: execPath, args: [script, 'mcp'] };
 }
@@ -36,14 +37,14 @@ export function jsonClients({ home = homedir(), platform = process.platform, env
   ].map((c) => ({ ...c, installed: existsSync(c.dir) }));
 }
 
-/** Read a JSON config, returning the current devbay entry (if any). */
+/** Read a JSON config, returning the current developers-bay entry (if any). */
 export function readServerEntry(file) {
   if (!existsSync(file)) return null;
   const config = JSON.parse(readFileSync(file, 'utf8') || '{}');
   return config.mcpServers?.[SERVER_NAME] ?? null;
 }
 
-/** Add/replace the devbay server in a JSON config. Keeps a .bak of the previous file. */
+/** Add/replace the developers-bay server in a JSON config. Keeps a .bak of the previous file. */
 export function writeServerEntry(file, entry) {
   let config = {};
   if (existsSync(file)) {
@@ -57,7 +58,8 @@ export function writeServerEntry(file, entry) {
   } else {
     mkdirSync(dirname(file), { recursive: true });
   }
-  config.mcpServers = { ...(config.mcpServers || {}), [SERVER_NAME]: entry };
+  const { [LEGACY_SERVER_NAME]: _legacy, ...servers } = config.mcpServers || {};
+  config.mcpServers = { ...servers, [SERVER_NAME]: entry };
   writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
 }
 
@@ -71,8 +73,10 @@ export function findClaudeCode({ env = process.env } = {}) {
 }
 
 export function addToClaudeCode(claudePath, entry) {
-  try {
-    execFileSync(claudePath, ['mcp', 'remove', '--scope', 'user', SERVER_NAME], { stdio: 'ignore' });
-  } catch { /* not there yet */ }
+  for (const name of [SERVER_NAME, LEGACY_SERVER_NAME]) {
+    try {
+      execFileSync(claudePath, ['mcp', 'remove', '--scope', 'user', name], { stdio: 'ignore' });
+    } catch { /* not there */ }
+  }
   execFileSync(claudePath, ['mcp', 'add', '--scope', 'user', SERVER_NAME, '--', entry.command, ...entry.args], { stdio: 'ignore' });
 }

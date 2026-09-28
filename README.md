@@ -1,9 +1,9 @@
-# devbay
+# developers-bay
 
 Report your hours to [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
 
 ```
-$ devbay week
+$ developers-bay week
 Time report 17243 (2026-09):
   Mon 2026-09-21  00:00 → 08:00
   Tue 2026-09-22  00:00 → 08:00
@@ -16,11 +16,11 @@ Save? [y/N] y
 
 ## Install
 
-You need a BOX API token. You don't have to get it yourself first: once devbay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer and walks you through creating the token and pasting it there. The token never goes through the chat. If you prefer, you can create one yourself under **My Profile → Access tokens → Create token**. Tokens are valid for one year.
+You need a BOX API token. You don't have to get it yourself first: once developers-bay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer and walks you through creating the token and pasting it there. The token never goes through the chat. If you prefer, you can create one yourself under **My Profile → Access tokens → Create token**. Tokens are valid for one year.
 
 ### Claude Desktop, no terminal needed
 
-1. Download **[devbay.mcpb](https://github.com/mackelito/developers-bay/releases/latest/download/devbay.mcpb)**.
+1. Download **[developers-bay.mcpb](https://github.com/mackelito/developers-bay/releases/latest/download/developers-bay.mcpb)**.
 2. Double-click the file. Claude Desktop opens the installer.
 3. Click **Install**. You can leave the token field empty and let Claude guide you afterwards.
 
@@ -30,54 +30,54 @@ Claude Desktop stores the token in your system keychain. Nothing else to install
 
 This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
 
-- **Cowork:** download **[devbay.plugin](https://github.com/mackelito/developers-bay/releases/latest/download/devbay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
-- **Claude Code:** `/plugin marketplace add mackelito/developers-bay`, then `/plugin install devbay@devbay`.
+- **Cowork:** download **[developers-bay.plugin](https://github.com/mackelito/developers-bay/releases/latest/download/developers-bay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
+- **Claude Code:** `/plugin marketplace add mackelito/developers-bay`, then `/plugin install developers-bay@developers-bay`.
 
-After installing, run `/devbay:connect` (or just say *"connect Developers Bay"*) and Claude will guide you through setting up the token.
+After installing, run `/developers-bay:connect` (or just say *"connect Developers Bay"*) and Claude will guide you through setting up the token.
 
 ### Claude Code, Cursor, Windsurf, and the terminal
 
 ```sh
-npx devbay setup
+npx developers-bay setup
 ```
 
-`setup` asks for your token, checks that it works, and adds devbay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
+`setup` asks for your token, checks that it works, and adds developers-bay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
 
-To use the CLI a lot, install it globally instead: `npm install -g devbay && devbay setup`.
+To use the CLI a lot, install it globally instead: `npm install -g developers-bay && developers-bay setup`.
 
 <details>
 <summary>Manual setup</summary>
 
-Save your token with `npx devbay login`, or set `DEVBAY_TOKEN`. The token is stored in `~/.config/devbay/config.json` with mode `600`. Then add this to your client's MCP config:
+Save your token with `npx developers-bay login`, or set `DEVELOPERS_BAY_TOKEN`. The token is stored in `~/.config/developers-bay/config.json` with mode `600`. Then add this to your client's MCP config:
 
 ```json
 {
   "mcpServers": {
-    "devbay": { "command": "npx", "args": ["-y", "devbay", "mcp"] }
+    "developers-bay": { "command": "npx", "args": ["-y", "developers-bay", "mcp"] }
   }
 }
 ```
 
-For Claude Code: `claude mcp add --scope user devbay -- npx -y devbay mcp`
+For Claude Code: `claude mcp add --scope user developers-bay -- npx -y developers-bay mcp`
 
 </details>
 
 ## Usage
 
 ```sh
-devbay status                  # this month's hours (missing days are marked)
-devbay status 2026-08          # another month
-devbay set today 8             # today 8h
-devbay set yesterday 7:30 "Workshop"
-devbay set 2026-09-24 6 "Dentist"
-devbay week                    # 8h on every empty workday this week
-devbay week 7.5 --last         # last week, 7.5h/day
-devbay fill                    # 8h on every empty workday this month up to today
-devbay fill 2026-08 --to-end   # a whole month
-devbay reports                 # list your time reports
+developers-bay status                  # this month's hours (missing days are marked)
+developers-bay status 2026-08          # another month
+developers-bay set today 8             # today 8h
+developers-bay set yesterday 7:30 "Workshop"
+developers-bay set 2026-09-24 6 "Dentist"
+developers-bay week                    # 8h on every empty workday this week
+developers-bay week 7.5 --last         # last week, 7.5h/day
+developers-bay fill                    # 8h on every empty workday this month up to today
+developers-bay fill 2026-08 --to-end   # a whole month
+developers-bay reports                 # list your time reports
 ```
 
-Before saving, devbay shows what will change and asks you to confirm. Other options:
+Before saving, developers-bay shows what will change and asks you to confirm. Other options:
 
 | Option | Meaning |
 | --- | --- |
@@ -95,7 +95,7 @@ Before saving, devbay shows what will change and asks you to confirm. Other opti
 
 ## Use with AI assistants (MCP)
 
-devbay is a local MCP server that runs over stdio. Nothing is hosted: your AI client starts it on your own machine, and your token never leaves that machine. The install instructions above cover setup.
+developers-bay is a local MCP server that runs over stdio. Nothing is hosted: your AI client starts it on your own machine, and your token never leaves that machine. The install instructions above cover setup.
 
 Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednesday with the comment 'dentist'"* or *"Which days am I missing in September?"*
 
@@ -121,7 +121,7 @@ These are the error codes: `NO_TOKEN`, `AUTH`, `NETWORK`, `API`, `NOT_FOUND`, `N
 
 The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with a Bearer token.
 
-1. `timeReports` lists your reports. devbay picks the one for the month you're working with.
+1. `timeReports` lists your reports. developers-bay picks the one for the month you're working with.
 2. `timeReport(id)` fetches the daily entries.
 3. `updateTimeReport` sends **all** entries back with only your changed days modified. Other entries, including unspecified hours and different-rate entries, are left untouched.
 
@@ -129,7 +129,7 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 
 ```sh
 git clone https://github.com/mackelito/developers-bay.git && cd developers-bay
-npm link             # use your checkout as the global `devbay`
+npm link             # use your checkout as the global `developers-bay`
 npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/
 ```

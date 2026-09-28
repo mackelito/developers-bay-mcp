@@ -1,5 +1,5 @@
 {
-  "name": "devbay",
+  "name": "developers-bay",
   "version": "0.1.0",
   "description": "Report worked hours to Developers Bay (BOX) by asking Claude \u2013 with preview before anything is saved.",
   "author": {

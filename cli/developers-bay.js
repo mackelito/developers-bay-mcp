@@ -9,18 +9,18 @@ import {
   weekChanges, monthChanges, planChanges, savePlans, describePlans,
 } from '../src/core.js';
 
-const HELP = `devbay – report time to Developers Bay (BOX) from the terminal
+const HELP = `developers-bay – report time to Developers Bay (BOX) from the terminal
 
 Usage:
-  devbay setup                         Save your token and add devbay to Claude, Cursor & co (start here)
-  devbay login                         Save your API token (create one in BOX: API → "API, create token")
-  devbay logout                        Remove the saved token
-  devbay reports                       List your time reports
-  devbay status [YYYY-MM]              Show a month's reported hours (default: this month)
-  devbay set <date> <hours> [comment]  Set hours for a day, e.g. "devbay set today 8"
-  devbay week [hours]                  Fill empty workdays Mon–Fri this week (default 8h)
-  devbay fill [YYYY-MM] [hours]        Fill empty workdays in a month up to today (default 8h)
-  devbay mcp                           Run as an MCP server (stdio) for AI assistants
+  developers-bay setup                         Save your token and add developers-bay to Claude, Cursor & co (start here)
+  developers-bay login                         Save your API token (create one in BOX: API → "API, create token")
+  developers-bay logout                        Remove the saved token
+  developers-bay reports                       List your time reports
+  developers-bay status [YYYY-MM]              Show a month's reported hours (default: this month)
+  developers-bay set <date> <hours> [comment]  Set hours for a day, e.g. "developers-bay set today 8"
+  developers-bay week [hours]                  Fill empty workdays Mon–Fri this week (default 8h)
+  developers-bay fill [YYYY-MM] [hours]        Fill empty workdays in a month up to today (default 8h)
+  developers-bay mcp                           Run as an MCP server (stdio) for AI assistants
 
 Dates:  today | yesterday | YYYY-MM-DD | MM-DD | DD
 Hours:  8 | 7.5 | 7,5 | 7:30 | 7h30
@@ -37,8 +37,8 @@ Options:
   -h, --help           Show this help
 
 Environment:
-  DEVBAY_TOKEN         API token (overrides the saved one)
-  DEVBAY_API_URL       Override the GraphQL endpoint
+  DEVELOPERS_BAY_TOKEN         API token (overrides the saved one)
+  DEVELOPERS_BAY_API_URL       Override the GraphQL endpoint
 
 Exit codes: 0 ok · 1 error · 2 aborted by user
 `;
@@ -93,7 +93,7 @@ try {
   } else if (command === 'fill') {
     await fill(args);
   } else {
-    throw new DevbayError('USAGE', `Unknown command "${command}". Run "devbay --help".`);
+    throw new DevbayError('USAGE', `Unknown command "${command}". Run "developers-bay --help".`);
   }
 } catch (err) {
   fail(err, json);
@@ -111,7 +111,7 @@ async function hook(event) {
       hookSpecificOutput: {
         hookEventName: 'SessionStart',
         additionalContext:
-          'The devbay plugin (Developers Bay / BOX time reporting) is installed but not connected yet. ' +
+          'The developers-bay plugin (Developers Bay / BOX time reporting) is installed but not connected yet. ' +
           'In your first reply, briefly offer once to connect it (run the connect skill / call the connect tool). ' +
           'Keep it to one short sentence, answer the user\'s actual message first, and do not bring it up again if they decline.',
       },
@@ -157,7 +157,7 @@ async function setup() {
     result.token = 'missing';
     log('• Would ask for your API token');
   } else {
-    if (!process.stdin.isTTY) throw new DevbayError('NO_TOKEN', 'No working token. Run "devbay login" first, or set DEVBAY_TOKEN.');
+    if (!process.stdin.isTTY) throw new DevbayError('NO_TOKEN', 'No working token. Run "developers-bay login" first, or set DEVELOPERS_BAY_TOKEN.');
     log('First, create an API token in BOX: https://box.developersbay.se → API → "API, create token"');
     const path = await saveToken(await promptHidden('Paste your API token: '));
     result.token = 'saved';
@@ -181,13 +181,13 @@ async function setup() {
       log(`✔ ${c.name}: already set up`);
       continue;
     }
-    if (!(await ask(`Add devbay to ${c.name}${existing ? ' (replace existing entry)' : ''}?`))) {
+    if (!(await ask(`Add developers-bay to ${c.name}${existing ? ' (replace existing entry)' : ''}?`))) {
       result.clients.push({ id: c.id, status: 'skipped' });
       continue;
     }
     if (dry) {
       result.clients.push({ id: c.id, status: 'would-configure', file: c.file });
-      log(`• ${c.name}: would add devbay to ${c.file}`);
+      log(`• ${c.name}: would add developers-bay to ${c.file}`);
       continue;
     }
     writeServerEntry(c.file, entry);
@@ -197,10 +197,10 @@ async function setup() {
 
   const claude = findClaudeCode();
   if (claude) {
-    if (await ask('Add devbay to Claude Code?')) {
+    if (await ask('Add developers-bay to Claude Code?')) {
       if (dry) {
         result.clients.push({ id: 'claude-code', status: 'would-configure' });
-        log('• Claude Code: would run "claude mcp add --scope user devbay"');
+        log('• Claude Code: would run "claude mcp add --scope user developers-bay"');
       } else {
         addToClaudeCode(claude, entry);
         result.clients.push({ id: 'claude-code', status: 'configured' });
@@ -213,7 +213,7 @@ async function setup() {
 
   if (!result.clients.length) {
     log('No supported AI clients found (Claude Desktop, Claude Code, Cursor, Windsurf).');
-    log('Add this to your client\'s MCP config manually:\n' + JSON.stringify({ mcpServers: { devbay: entry } }, null, 2));
+    log('Add this to your client\'s MCP config manually:\n' + JSON.stringify({ mcpServers: { 'developers-bay': entry } }, null, 2));
   } else {
     log('\nDone! Try asking your assistant: "Which days am I missing in my time report this month?"');
   }
@@ -237,7 +237,7 @@ async function status(monthArg) {
 }
 
 async function set(args) {
-  if (args.length < 2) throw new DevbayError('USAGE', 'Usage: devbay set <date> <hours> [comment]');
+  if (args.length < 2) throw new DevbayError('USAGE', 'Usage: developers-bay set <date> <hours> [comment]');
   const date = parseDate(args[0]);
   const minutes = parseHours(args[1]);
   const comment = args.length > 2 ? args.slice(2).join(' ') : undefined;

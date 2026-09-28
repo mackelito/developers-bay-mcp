@@ -1,10 +1,10 @@
 {
-  "name": "devbay",
+  "name": "developers-bay",
   "version": "0.1.0",
   "description": "Unofficial CLI and MCP server for reporting time to Developers Bay (BOX)",
   "type": "module",
   "bin": {
-    "devbay": "cli/devbay.js"
+    "developers-bay": "cli/developers-bay.js"
   },
   "files": [
     "cli",

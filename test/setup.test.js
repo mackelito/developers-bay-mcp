@@ -8,10 +8,10 @@ import { serverEntry, jsonClients, writeServerEntry, readServerEntry } from '../
 import { startFakeApi } from '../test-support/fake-api.js';
 
 test('serverEntry uses npx when run from the npx cache, else absolute paths', () => {
-  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/devbay/bin/devbay.js' });
-  assert.deepEqual(npx.args, ['-y', 'devbay', 'mcp']);
-  const local = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/Projects/devbay/bin/devbay.js' });
-  assert.deepEqual(local, { command: '/opt/node/bin/node', args: ['/Users/x/Projects/devbay/bin/devbay.js', 'mcp'] });
+  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/developers-bay/bin/developers-bay.js' });
+  assert.deepEqual(npx.args, ['-y', 'developers-bay', 'mcp']);
+  const local = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/Projects/developers-bay/bin/developers-bay.js' });
+  assert.deepEqual(local, { command: '/opt/node/bin/node', args: ['/Users/x/Projects/developers-bay/bin/developers-bay.js', 'mcp'] });
 });
 
 test('jsonClients knows where Claude Desktop lives per platform', () => {
@@ -22,7 +22,7 @@ test('jsonClients knows where Claude Desktop lives per platform', () => {
 });
 
 test('writeServerEntry keeps other servers and makes a backup', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'devbay-setup-'));
+  const dir = mkdtempSync(join(tmpdir(), 'developers-bay-setup-'));
   const file = join(dir, 'config.json');
   writeFileSync(file, JSON.stringify({ theme: 'dark', mcpServers: { other: { command: 'x' } } }));
   writeServerEntry(file, { command: 'node', args: ['a', 'mcp'] });
@@ -34,7 +34,7 @@ test('writeServerEntry keeps other servers and makes a backup', () => {
 });
 
 test('writeServerEntry refuses to touch broken JSON', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'devbay-setup-'));
+  const dir = mkdtempSync(join(tmpdir(), 'developers-bay-setup-'));
   const file = join(dir, 'config.json');
   writeFileSync(file, '{ nope');
   assert.throws(() => writeServerEntry(file, { command: 'x', args: [] }), /not valid JSON/);
@@ -45,8 +45,8 @@ let api;
 before(async () => { api = await startFakeApi(); });
 after(() => api.close());
 
-test('devbay setup --yes configures installed clients only', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'devbay-home-'));
+test('developers-bay setup --yes configures installed clients only', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'developers-bay-home-'));
   const xdg = join(home, '.config');
   mkdirSync(join(home, '.cursor'), { recursive: true });
   // Claude Desktop "installed" in the location for this platform
@@ -54,8 +54,8 @@ test('devbay setup --yes configures installed clients only', async () => {
   mkdirSync(desktop.dir, { recursive: true });
 
   const r = await new Promise((resolve) => {
-    execFile('node', ['cli/devbay.js', 'setup', '--yes', '--json'], {
-      env: { PATH: dirname(process.execPath), HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: xdg, APPDATA: join(home, 'AppData', 'Roaming'), DEVBAY_TOKEN: 'secret', DEVBAY_API_URL: api.url },
+    execFile('node', ['cli/developers-bay.js', 'setup', '--yes', '--json'], {
+      env: { PATH: dirname(process.execPath), HOME: home, USERPROFILE: home, XDG_CONFIG_HOME: xdg, APPDATA: join(home, 'AppData', 'Roaming'), DEVELOPERS_BAY_TOKEN: 'secret', DEVELOPERS_BAY_API_URL: api.url },
     }, (err, stdout, stderr) => resolve({ code: err?.code ?? 0, stdout, stderr }));
   });
   assert.equal(r.code, 0, r.stderr + r.stdout);
@@ -66,5 +66,5 @@ test('devbay setup --yes configures installed clients only', async () => {
   assert.equal(byId['claude-desktop'], 'configured');
   assert.equal(byId['windsurf'], undefined);
   const cursor = JSON.parse(readFileSync(join(home, '.cursor', 'mcp.json'), 'utf8'));
-  assert.deepEqual(cursor.mcpServers.devbay.args.slice(-1), ['mcp']);
+  assert.deepEqual(cursor.mcpServers['developers-bay'].args.slice(-1), ['mcp']);
 });

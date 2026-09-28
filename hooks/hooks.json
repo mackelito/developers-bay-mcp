@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/cli/devbay.js\" hook session-start",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/cli/developers-bay.js\" hook session-start",
             "timeout": 10
           }
         ]

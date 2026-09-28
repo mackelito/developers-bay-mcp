@@ -32,7 +32,7 @@ import { DevbayError } from './core.js';
 export class ApiError extends DevbayError {}
 
 export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalThis.fetch }) {
-  if (!token) throw new ApiError('NO_TOKEN', 'No API token. Run "devbay login" or set DEVBAY_TOKEN.');
+  if (!token) throw new ApiError('NO_TOKEN', 'No API token. Run "developers-bay login" or set DEVELOPERS_BAY_TOKEN.');
 
   async function gql(query, variables = {}) {
     let res;
@@ -50,7 +50,7 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
       throw new ApiError('NETWORK', `Could not reach ${url}: ${err.message}`);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new ApiError('AUTH', 'The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under "API, create token" and run "devbay login".');
+      throw new ApiError('AUTH', 'The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under "API, create token" and run "developers-bay login".');
     }
     let body;
     try {

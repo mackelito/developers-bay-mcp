@@ -1,11 +1,11 @@
 ---
 name: time-report
-description: Reports and checks worked hours in the user's Developers Bay (BOX) time report, and guides first-time setup. Use when the user says things like "tidrapportera", "rapportera tid", "fyll i veckan", "vilka dagar saknas", "report my hours", "fill in this week", "time report", "koppla Developers Bay", "kom igång med devbay", or mentions Developers Bay / BOX hours.
+description: Reports and checks worked hours in the user's Developers Bay (BOX) time report, and guides first-time setup. Use when the user says things like "tidrapportera", "rapportera tid", "fyll i veckan", "vilka dagar saknas", "report my hours", "fill in this week", "time report", "koppla Developers Bay", "kom igång med developers-bay", "devbay", or mentions Developers Bay / BOX hours.
 ---
 
 # Developers Bay time reporting
 
-Use the `devbay` MCP tools: `connect`, `connection_status`, `list_time_reports`, `get_time_report`, `set_hours`, `fill_week`, `fill_month`.
+Use the `developers-bay` MCP tools: `connect`, `connection_status`, `list_time_reports`, `get_time_report`, `set_hours`, `fill_week`, `fill_month`.
 
 ## First-time setup
 

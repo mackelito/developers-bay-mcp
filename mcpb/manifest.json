@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "devbay",
+  "name": "developers-bay",
   "display_name": "Developers Bay (unofficial)",
   "version": "0.0.0",
   "description": "Report your worked hours to Developers Bay (BOX) by just asking Claude.",
@@ -18,15 +18,15 @@
   ],
   "server": {
     "type": "node",
-    "entry_point": "cli/devbay.js",
+    "entry_point": "cli/developers-bay.js",
     "mcp_config": {
       "command": "node",
       "args": [
-        "${__dirname}/cli/devbay.js",
+        "${__dirname}/cli/developers-bay.js",
         "mcp"
       ],
       "env": {
-        "DEVBAY_TOKEN": "${user_config.token}"
+        "DEVELOPERS_BAY_TOKEN": "${user_config.token}"
       }
     }
   },
