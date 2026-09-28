@@ -71,7 +71,7 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
       throw new ApiError('NETWORK', `Could not reach ${url}: ${err.message}`);
     }
     if (res.status === 401 || res.status === 403) {
-      throw new ApiError('AUTH', 'The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under "API, create token" and run "developers-bay login".');
+      throw new ApiError('AUTH', 'The API rejected the token (HTTP ' + res.status + '). Create a new one in BOX under My Profile → Access tokens and run "developers-bay login".');
     }
     let body;
     try {
@@ -80,7 +80,7 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
       throw new ApiError('API', `Unexpected response from API (HTTP ${res.status})`);
     }
     if (body.errors?.some((e) => /unauthenticated|unauthorized/i.test(e.message))) {
-      throw new ApiError('AUTH', 'The API rejected the token. Create a new one in BOX under "API, create token" and run "developers-bay login".');
+      throw new ApiError('AUTH', 'The API rejected the token. Create a new one in BOX under My Profile → Access tokens and run "developers-bay login".');
     }
     if (!res.ok || body.errors) {
       const msg = body.errors ? body.errors.map((e) => e.message).join('; ') : `HTTP ${res.status}`;

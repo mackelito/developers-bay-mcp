@@ -14,7 +14,7 @@ const HELP = `developers-bay – report time to Developers Bay (BOX) from the te
 
 Usage:
   developers-bay setup                         Save your token and add developers-bay to Claude, Cursor & co (start here)
-  developers-bay login                         Save your API token (create one in BOX: API → "API, create token")
+  developers-bay login                         Save your API token (create one in BOX: My Profile → Access tokens)
   developers-bay logout                        Remove the saved token
   developers-bay reports                       List your time reports
   developers-bay status [YYYY-MM]              Show a month's reported hours (default: this month)
@@ -165,7 +165,7 @@ async function setup() {
     log('• Would ask for your API token');
   } else {
     if (!process.stdin.isTTY) throw new DevbayError('NO_TOKEN', 'No working token. Run "developers-bay login" first, or set DEVELOPERS_BAY_TOKEN.');
-    log('First, create an API token in BOX: https://box.developersbay.se → API → "API, create token"');
+    log('First, create an API token in BOX: https://box.developersbay.se → My Profile → Access tokens → Create token');
     const path = await saveToken(await promptHidden('Paste your API token: '));
     result.token = 'saved';
     log(`✔ Token verified and saved to ${path}`);
