@@ -13,6 +13,9 @@ export class DevbayError extends Error {
   }
 }
 
+/** Shown after every save: the tool only saves hours, the user submits the report in BOX. */
+export const DISCLAIMER = 'You are always personally responsible for your time report. developers-bay only saves hours – review the report and submit the final version manually in BOX: https://box.developersbay.se';
+
 export function errorToJSON(err) {
   return { error: { code: err.code || 'ERROR', message: err.message, ...(err.details ? { details: err.details } : {}) } };
 }

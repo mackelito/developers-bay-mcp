@@ -26,6 +26,7 @@ test('set saves one day and sends bearer token', async () => {
   const r = await run('set', '2026-09-02', '7.5', 'Planering', '--yes');
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /Wed 2026-09-02 {2}00:00 → 07:30/);
+  assert.match(r.stdout, /personally responsible.*submit the final version manually in BOX: https:\/\/box\.developersbay\.se/);
   const [upd] = api.updates();
   assert.equal(upd.auth, 'Bearer secret');
   assert.equal(upd.variables.id, '500');
@@ -91,6 +92,7 @@ test('--json set --yes saves', async () => {
   const data = JSON.parse(r.stdout);
   assert.equal(data.saved, true);
   assert.equal(data.totals[0].totalHours, '16:00');
+  assert.match(data.notice, /personally responsible/);
 });
 
 test('several reports in a month → MULTIPLE_REPORTS with the options', async () => {

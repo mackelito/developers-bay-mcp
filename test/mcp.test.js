@@ -61,6 +61,8 @@ test('set_hours previews without confirm, saves with confirm', async () => {
 
   const saved = await call('set_hours', { entries: [{ date: '2026-09-02', hours: '7:30', comment: 'Workshop' }], confirm: true });
   assert.equal(saved.structuredContent.saved, true);
+  assert.match(saved.structuredContent.notice, /personally responsible.*https:\/\/box\.developersbay\.se/);
+  assert.equal(preview.structuredContent.notice, undefined);
   assert.equal(api.updates().length, 1);
   assert.equal(api.state.reports[0].timeReportEntries[1].comment, 'Workshop');
 });

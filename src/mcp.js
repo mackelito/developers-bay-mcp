@@ -9,7 +9,7 @@ import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
 import {
   DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
   weekChanges, monthChanges, planChanges, savePlans, describePlans,
-  summarizeCv, summarizeCvListItem, resolveCv,
+  summarizeCv, summarizeCvListItem, resolveCv, DISCLAIMER,
 } from './core.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -20,6 +20,8 @@ There is one time report per month (and assignment); each day has hours in "HH:M
 Workflow: call get_time_report first to see what is already reported. Write tools (set_hours, fill_week, fill_month)
 only preview changes unless confirm=true – show the preview to the user and get their OK before calling again with confirm=true.
 Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
+The user is always personally responsible for their time report. These tools only save hours; they never submit the report.
+After saving, remind the user to review the report and submit the final version manually in BOX, with a link to https://box.developersbay.se (see the notice field).
 CVs: list_cvs and get_cv read the user's CV(s) in BOX (skills, roles, experiences, qualifications). They are read-only.
 Setup: if a tool returns NO_TOKEN or AUTH (or the user wants to get started), call connect. It opens a small page on the user's
 computer where they create and paste their BOX token – the token never goes through the chat, so never ask for it in chat.
@@ -181,6 +183,7 @@ async function write(client, changes, { onlyEmpty = false, reportId, confirm = f
   const saved = await savePlans(client, plans);
   return {
     saved: true,
+    notice: DISCLAIMER,
     reports: described,
     totals: saved.map((r) => summarizeReport(r)).map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })),
   };

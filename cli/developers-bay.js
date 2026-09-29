@@ -7,7 +7,7 @@ import { parseHours, parseDate, parseMonth } from '../src/lib.js';
 import {
   DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
   weekChanges, monthChanges, planChanges, savePlans, describePlans,
-  summarizeCv, summarizeCvListItem, resolveCv,
+  summarizeCv, summarizeCvListItem, resolveCv, DISCLAIMER,
 } from '../src/core.js';
 
 const HELP = `developers-bay – report time to Developers Bay (BOX) from the terminal
@@ -303,8 +303,8 @@ async function write(changes, { onlyEmpty = false } = {}) {
   const saved = await savePlans(client, plans);
   const summaries = saved.map((r) => summarizeReport(r, { holidays }));
   out(
-    { saved: true, reports: described, totals: summaries.map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })) },
-    summaries.map((s) => `✔ Saved report ${s.id} – total ${s.totalHours}`).join('\n'),
+    { saved: true, notice: DISCLAIMER, reports: described, totals: summaries.map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })) },
+    summaries.map((s) => `✔ Saved report ${s.id} – total ${s.totalHours}`).join('\n') + `\n\n⚠ ${DISCLAIMER}`,
   );
 }
 

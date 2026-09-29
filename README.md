@@ -14,6 +14,8 @@ Save? [y/N] y
 
 > Unofficial. This project has no affiliation with Developers Bay. It uses the public GraphQL API documented in BOX under **API → API, update Time Report**.
 
+> **You are always personally responsible for your time report.** developers-bay (and any AI assistant using it) only saves hours in the report. It never submits it. Review the report and submit the final version manually in [BOX](https://box.developersbay.se).
+
 ## Install
 
 You need a BOX API token. You don't have to get it yourself first: once developers-bay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer and walks you through creating the token and pasting it there. The token never goes through the chat. If you prefer, you can create one yourself under **My Profile → Access tokens → Create token**. Tokens are valid for one year.

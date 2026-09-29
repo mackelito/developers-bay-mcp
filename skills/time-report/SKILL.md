@@ -24,10 +24,11 @@ Run this when the user wants to get started, or when any tool returns `NO_TOKEN`
 
 1. **Read first.** Call `get_time_report` for the relevant month. It returns `today`, every day with hours and comment, weekend and holiday flags, `totalHours` and `missingWorkdays`. Resolve relative dates such as "igår", "i onsdags" or "förra veckan" against `today`.
 2. **Preview.** Call the write tool without `confirm`. Show the changes as a short list, for example `Ons 24/9: 00:00 → 06:00 "Tandläkare"`.
-3. **Save only after approval.** When the user says yes, call the same tool again with the same arguments plus `confirm: true`. Then report the new total.
+3. **Save only after approval.** When the user says yes, call the same tool again with the same arguments plus `confirm: true`. Then report the new total and remind the user that they are personally responsible for the time report and must review and submit the final version manually in [BOX](https://box.developersbay.se).
 
 ## Rules
 
+- The user is always personally responsible for the time report. The tools only save hours and never submit the report; the user submits it manually in [BOX](https://box.developersbay.se).
 - Report only the hours the user asked for. Never make up hours or comments.
 - For a whole week, use `fill_week`, which fills only empty days and skips weekends and Swedish public holidays. Then use `set_hours` for the days that differ.
 - Mention it when a request touches a holiday or a weekend, and ask before filling one.
