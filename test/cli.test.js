@@ -2,7 +2,7 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startFakeApi, freshReport } from '../test-support/fake-api.js';
@@ -127,15 +127,82 @@ test('cvs lists CVs and cv shows the primary one', async () => {
   assert.match(list.stdout, /71 +sv +Utvecklare {2}\(primary\)/);
   const cv = await run('cv');
   assert.equal(cv.code, 0, cv.stderr);
-  assert.match(cv.stdout, /CV 71 · Test User · Utvecklare · primary/);
-  assert.match(cv.stdout, /Skills: JavaScript \(5\)\n/);
-  assert.match(cv.stdout, /2022-02-01 – now {2}Tech lead @ Shop/);
+  assert.match(cv.stdout, /CV 71 · sv · Test User · Utvecklare · primary/);
+  assert.match(cv.stdout, /Years of experience: 9-15/);
+  assert.match(cv.stdout, /Skills: JavaScript \(5\), COBOL \(1\) \[hidden\]\n/);
+  assert.match(cv.stdout, /11 +2022-02 – now {2}Tech lead @ Shop/);
+  assert.match(cv.stdout, /Contacts: linkedin: https:\/\/linkedin.com\/in\/test/);
 });
 
 test('cv --json by id', async () => {
   const r = await run('cv', '70', '--json');
   assert.equal(r.code, 0, r.stderr);
   assert.equal(JSON.parse(r.stdout).title, 'Developer');
+});
+
+test('cv set previews, and saves with --yes', async () => {
+  const dry = await run('cv', 'set', 'title', 'Senior', 'utvecklare', '--dry-run');
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.match(dry.stdout, /~ title: "Utvecklare" → "Senior utvecklare"/);
+  assert.equal(api.cvWrites().length, 0);
+
+  const r = await run('cv', 'set', 'title', 'Senior utvecklare', '--yes');
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /✔ Saved CV 71/);
+  const [w] = api.cvWrites();
+  assert.deepEqual(w.variables, { id: '71', input: { title: 'Senior utvecklare' } });
+});
+
+test('cv skill adds a skill from the catalog and sends the whole skill list', async () => {
+  const r = await run('cv', 'skill', 'kotlin', '4', '--yes', '--json');
+  assert.equal(r.code, 0, r.stderr);
+  const [w] = api.cvWrites();
+  assert.deepEqual(w.variables.input.skills.map((s) => [s.id, s.pivot.level, s.pivot.cvVisible]), [['1', 5, true], ['2', 1, false], ['201', 4, true]]);
+  assert.deepEqual(JSON.parse(r.stdout).changes.map((c) => [c.change, c.label]), [['add', 'Kotlin']]);
+});
+
+test('cv update applies a JSON file to the CV chosen with --cv', async () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'developers-bay-')), 'changes.json');
+  writeFileSync(file, JSON.stringify({ roles: { add: ['Backendutvecklare'] }, experiences: { add: [{ from: '2026-01', position: 'Architect' }] } }));
+  const r = await run('cv', 'update', file, '--cv', '70', '--yes', '--json');
+  assert.equal(r.code, 0, r.stderr);
+  const cv = api.state.cvs.find((c) => c.id === '70');
+  assert.deepEqual(cv.workingRoles.map((x) => x.name), ['Backendutvecklare']);
+  assert.equal(cv.experiences[0].position, 'Architect');
+  assert.equal(cv.experiences[0].startedAt, '2026-01-01');
+  assert.equal(cv.experiences[0].ongoing, true);
+});
+
+test('cv writes need --yes or --dry-run with --json', async () => {
+  const r = await run('cv', 'skill', 'Java', '--json');
+  assert.equal(r.code, 1);
+  assert.equal(JSON.parse(r.stdout).error.code, 'CONFIRMATION_REQUIRED');
+  assert.equal(api.cvWrites().length, 0);
+});
+
+test('cv skill with an unknown name fails with INVALID_CHANGE', async () => {
+  const r = await run('cv', 'skill', 'Kotlinnn', '--yes', '--json');
+  assert.equal(r.code, 1);
+  assert.equal(JSON.parse(r.stdout).error.code, 'INVALID_CHANGE');
+});
+
+test('cv search, cv new --copy, cv primary and cv intro', async () => {
+  const search = await run('cv', 'search', 'roles', 'backend');
+  assert.match(search.stdout, /16 +Backendutvecklare/);
+
+  const created = JSON.parse((await run('cv', 'new', 'en', '--copy', '71', '--yes', '--json')).stdout);
+  assert.equal(created.saved, true);
+  const copy = api.state.cvs.find((c) => c.id === created.cv.id);
+  assert.equal(copy.title, 'Utvecklare');
+  assert.equal(copy.primary, false);
+
+  await run('cv', 'primary', created.cv.id, '--yes');
+  assert.deepEqual(api.state.cvs.filter((c) => c.primary).map((c) => c.id), [created.cv.id]);
+
+  const intro = await run('cv', 'intro', 'short', '--cv', '70');
+  assert.equal(intro.code, 0, intro.stderr);
+  assert.match(intro.stdout, /Intro \(short\)/);
+  assert.match(intro.stdout, /Not saved/);
 });
 
 test('cvs falls back to the user on the time reports when currentUser is unavailable', async () => {

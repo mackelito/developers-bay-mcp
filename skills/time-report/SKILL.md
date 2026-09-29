@@ -1,11 +1,11 @@
 ---
 name: time-report
-description: Reports and checks worked hours in the user's Developers Bay (BOX) time report, reads their BOX CV, and guides first-time setup. Use when the user says things like "tidrapportera", "rapportera tid", "fyll i veckan", "vilka dagar saknas", "report my hours", "fill in this week", "time report", "koppla Developers Bay", "kom igång med developers-bay", "devbay", "mitt CV", "visa mitt CV", "my CV", or mentions Developers Bay / BOX hours.
+description: Reports and checks worked hours in the user's Developers Bay (BOX) time report, reads and updates their BOX CV, and guides first-time setup. Use when the user says things like "tidrapportera", "rapportera tid", "fyll i veckan", "vilka dagar saknas", "report my hours", "fill in this week", "time report", "koppla Developers Bay", "kom igång med developers-bay", "devbay", "mitt CV", "visa mitt CV", "uppdatera mitt CV", "lägg till i CV:t", "my CV", "update my CV", or mentions Developers Bay / BOX hours.
 ---
 
 # Developers Bay time reporting
 
-Use the `developers-bay` MCP tools: `connect`, `connection_status`, `list_time_reports`, `get_time_report`, `set_hours`, `fill_week`, `fill_month`. For the user's CV there are the read-only tools `list_cvs` and `get_cv` (defaults to the primary CV).
+Use the `developers-bay` MCP tools: `connect`, `connection_status`, `list_time_reports`, `get_time_report`, `set_hours`, `fill_week`, `fill_month`. For the user's CV there are `list_cvs`, `get_cv` (defaults to the primary CV), `search_cv_catalog`, `update_cv`, `create_cv` and `generate_cv_intro`.
 
 ## First-time setup
 
@@ -34,3 +34,12 @@ Run this when the user wants to get started, or when any tool returns `NO_TOKEN`
 - Mention it when a request touches a holiday or a weekend, and ask before filling one.
 - On `MULTIPLE_REPORTS`, ask which assignment the user means (`details.reports`) and pass `report_id`.
 - Hours are "HH:MM", with a maximum of 23:59 per day. Match the user's language (Swedish or English).
+
+## CV workflow
+
+1. **Read first.** Call `get_cv`, so you know what is already there and the ids of experiences and qualifications.
+2. **Use BOX's names.** Skills, roles, industries and languages must match BOX's catalog. When unsure, call `search_cv_catalog`. If a name isn't found, show the suggestions and ask.
+3. **Preview, then save.** Call `update_cv` or `create_cv` without `confirm`, show the changes as a short list, and only call again with `confirm: true` after the user says yes.
+4. Only add what the user told you or what is already in the CV. Never make up experience, skills, levels or dates. Skill and language levels go from 1 (basic) to 5 (expert).
+5. `generate_cv_intro` only returns a suggestion. Show it, and save it as `description` with `update_cv` only if the user wants it.
+6. Deleting a CV and creating share links isn't possible with an API token. Point the user to [BOX](https://box.developersbay.se/cvs).

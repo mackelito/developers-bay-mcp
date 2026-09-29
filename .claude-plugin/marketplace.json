@@ -10,7 +10,7 @@
     {
       "name": "developers-bay",
       "source": "./",
-      "description": "Report worked hours and read your CV in Developers Bay (BOX) by asking Claude."
+      "description": "Report worked hours and update your CV in Developers Bay (BOX) by asking Claude."
     }
   ]
 }

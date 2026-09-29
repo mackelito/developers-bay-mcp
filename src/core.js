@@ -147,39 +147,3 @@ export function describePlans(plans) {
     })),
   }));
 }
-
-// ---------------------------------------------------------------- CVs
-
-export function summarizeCvListItem(cv) {
-  return { id: String(cv.id), name: cv.name ?? null, title: cv.title ?? null, primary: !!cv.primary, language: cv.language?.code ?? null };
-}
-
-const period = (x) => ({ from: x.startedAt ?? null, to: x.ongoing ? null : x.endedAt ?? null, ongoing: !!x.ongoing });
-
-/** Structured view of a CV. Items hidden from the CV (cvVisible false) are flagged, not dropped. */
-export function summarizeCv(cv) {
-  const hidden = (x) => (x.cvVisible === false ? { hidden: true } : {});
-  const byStart = (a, b) => String(b.startedAt ?? '').localeCompare(String(a.startedAt ?? ''));
-  return {
-    ...summarizeCvListItem(cv),
-    description: cv.description ?? null,
-    roles: (cv.workingRoles || []).map((r) => r.name),
-    industries: (cv.industries || []).map((i) => i.name),
-    skills: (cv.skills || []).map((s) => ({ name: s.label || s.name, level: s.pivot?.level ?? null, ...hidden(s.pivot || {}) })),
-    languages: (cv.languages || []).map((l) => ({ code: l.code, name: l.name, level: l.pivot?.level ?? null })),
-    experiences: [...(cv.experiences || [])].sort(byStart).map((e) => ({
-      ...period(e), customer: e.customer ?? null, position: e.position ?? null, technologies: e.technologies ?? null, description: e.description ?? null, ...hidden(e),
-    })),
-    qualifications: [...(cv.qualifications || [])].sort(byStart).map((q) => ({
-      ...period(q), title: q.title ?? null, description: q.description ?? null, ...hidden(q),
-    })),
-  };
-}
-
-/** A CV by id, or the user's primary CV (the first one if none is marked primary). */
-export async function resolveCv(client, cvId) {
-  if (cvId) return client.getCv(cvId);
-  const cvs = await client.listCvs();
-  if (!cvs.length) throw new DevbayError('NO_CV', 'You have no CV in BOX yet.');
-  return cvs.find((c) => c.primary) || cvs[0];
-}

@@ -41,7 +41,7 @@ test('initialize + tools/list', async () => {
   assert.ok(init.result.instructions.includes('confirm=true'));
   proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
   const list = await rpc('tools/list');
-  assert.deepEqual(list.result.tools.map((t) => t.name), ['connect', 'connection_status', 'list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month', 'list_cvs', 'get_cv']);
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['connect', 'connection_status', 'list_time_reports', 'get_time_report', 'set_hours', 'fill_week', 'fill_month', 'list_cvs', 'get_cv', 'search_cv_catalog', 'update_cv', 'create_cv', 'generate_cv_intro']);
 });
 
 test('get_time_report returns structured content', async () => {
@@ -92,8 +92,82 @@ test('get_cv defaults to the primary CV, sorts newest first and flags hidden ite
   const cv = (await call('get_cv', {})).structuredContent;
   assert.equal(cv.id, '71');
   assert.deepEqual(cv.roles, ['Fullstack developer']);
-  assert.deepEqual(cv.skills, [{ name: 'JavaScript', level: 5 }, { name: 'COBOL', level: 1, hidden: true }]);
+  assert.deepEqual(cv.skills, [{ name: 'JavaScript', level: 5, wantWork: false }, { name: 'COBOL', level: 1, wantWork: false, hidden: true }]);
+  assert.equal(cv.workingTerm, '9-15');
+  assert.deepEqual(cv.contacts, [{ name: 'linkedin', value: 'https://linkedin.com/in/test' }]);
   assert.deepEqual(cv.experiences.map((e) => [e.customer, e.from, e.to, e.ongoing]), [['Shop', '2022-02-01', null, true], ['Bank', '2019-01-01', '2021-06-30', false]]);
+});
+
+test('update_cv previews without confirm, then saves only the touched fields', async () => {
+  const changes = {
+    description: 'New intro',
+    skills: { set: [{ name: 'JavaScript', level: 4, want_work: true }, { name: 'Kotlin', level: 2 }], remove: ['COBOL'] },
+    languages: { set: [{ name: 'Tyska', level: 2 }] },
+    experiences: { update: [{ id: '10', technologies: 'Java, Kotlin' }], remove: ['11'] },
+    working_term: '15+',
+  };
+  const preview = (await call('update_cv', { changes })).structuredContent;
+  assert.equal(preview.preview, true);
+  assert.deepEqual(preview.changes.map((c) => `${c.change} ${c.field} ${c.label}`), [
+    'set description description', 'set workingTerm years of experience',
+    'remove skills COBOL', 'update skills JavaScript', 'add skills Kotlin',
+    'add languages German', 'remove experiences 2022-02 – now Tech lead @ Shop', 'update experiences 2019-01 – 2021-06 Developer @ Bank',
+  ]);
+  assert.equal(api.cvWrites().length, 0);
+
+  const saved = (await call('update_cv', { changes, confirm: true })).structuredContent;
+  assert.equal(saved.saved, true);
+  assert.equal(saved.warning, undefined);
+  const { input } = api.cvWrites()[0].variables;
+  assert.deepEqual(Object.keys(input).sort(), ['description', 'experiences', 'languages', 'skills', 'workingTerm']);
+  assert.deepEqual(input.skills.map((s) => [s.id, s.pivot.level, s.pivot.wantWork]), [['1', 4, true], ['201', 2, false]]);
+  assert.deepEqual(input.languages, [{ code: 'sv', pivot: { level: 5 } }, { code: 'de', pivot: { level: 2 } }]);
+  assert.deepEqual(input.experiences.map((e) => [e.id, e.technologies, e.position]), [['10', 'Java, Kotlin', 'Developer']]);
+  const cv = api.state.cvs.find((c) => c.id === '71');
+  assert.deepEqual(cv.workingRoles.map((r) => r.name), ['Fullstack developer']); // untouched
+});
+
+test('update_cv reports nothing to change, and rejects unknown items with suggestions', async () => {
+  const same = (await call('update_cv', { changes: { title: 'Utvecklare', skills: { set: [{ name: 'javascript', level: 5 }] } } })).structuredContent;
+  assert.equal(same.saved, false);
+  assert.deepEqual(same.changes, []);
+
+  const res = await call('update_cv', { changes: { roles: { add: ['Backend'] } } });
+  assert.equal(res.isError, true);
+  const { error } = JSON.parse(res.content[0].text);
+  assert.equal(error.code, 'INVALID_CHANGE');
+  assert.deepEqual(error.details.suggestions, ['Backendutvecklare']);
+
+  const missing = await call('update_cv', { changes: { experiences: { update: [{ id: '999', position: 'X' }] } } });
+  assert.equal(JSON.parse(missing.content[0].text).error.code, 'INVALID_CHANGE');
+});
+
+test('search_cv_catalog finds skills and filters roles by language', async () => {
+  const skills = (await call('search_cv_catalog', { catalog: 'skills', search: 'java' })).structuredContent.results;
+  assert.deepEqual(skills.map((s) => s.name), ['JavaScript', 'Java']);
+  const roles = (await call('search_cv_catalog', { catalog: 'roles', language: 'sv' })).structuredContent.results;
+  assert.deepEqual(roles, [{ id: '16', name: 'Backendutvecklare' }]);
+  const roleQuery = api.state.requests.find((r) => r.query.includes('allWorkingRoles'));
+  assert.deepEqual(roleQuery.variables, { language: 'sv' });
+});
+
+test('create_cv copies a CV after confirm', async () => {
+  const preview = (await call('create_cv', { language: 'en', copy_from_cv_id: '71' })).structuredContent;
+  assert.equal(preview.preview, true);
+  assert.equal(preview.create.copyOf.id, '71');
+  assert.equal(api.cvWrites().length, 0);
+
+  const saved = (await call('create_cv', { language: 'en', copy_from_cv_id: '71', confirm: true })).structuredContent;
+  assert.equal(saved.saved, true);
+  assert.equal(saved.cv.language, 'en');
+  assert.deepEqual(api.cvWrites()[0].variables.input, { language: { code: 'en' }, userId: '1', makeCopy: true, cvId: '71' });
+});
+
+test('generate_cv_intro returns the suggestion without changing the CV', async () => {
+  const res = (await call('generate_cv_intro', { instruction: 'kort' })).structuredContent;
+  assert.equal(res.status, 'done');
+  assert.equal(res.suggestion, 'Intro (kort)');
+  assert.equal(api.state.cvs.find((c) => c.id === '71').description, 'Fullstack');
 });
 
 test('get_cv by id, and NOT_FOUND for an unknown id', async () => {

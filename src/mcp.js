@@ -8,9 +8,11 @@ import { resolveSettings } from './config.js';
 import { parseHours, parseDate, parseMonth, toISODate } from './lib.js';
 import {
   DevbayError, errorToJSON, resolveReportId, summarizeReport, summarizeReportListItem,
-  weekChanges, monthChanges, planChanges, savePlans, describePlans,
-  summarizeCv, summarizeCvListItem, resolveCv, DISCLAIMER,
+  weekChanges, monthChanges, planChanges, savePlans, describePlans, DISCLAIMER,
 } from './core.js';
+import {
+  summarizeCv, summarizeCvListItem, resolveCv, catalog, CATALOGS, planCvUpdate, createCv, generateIntro, listWarnings,
+} from './cv.js';
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const SUPPORTED_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -22,7 +24,12 @@ only preview changes unless confirm=true – show the preview to the user and ge
 Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
 The user is always personally responsible for their time report. These tools only save hours; they never submit the report.
 After saving, remind the user to review the report and submit the final version manually in BOX, with a link to https://box.developersbay.se (see the notice field).
-CVs: list_cvs and get_cv read the user's CV(s) in BOX (skills, roles, experiences, qualifications). They are read-only.
+CVs: list_cvs and get_cv read the user's CV(s) in BOX. update_cv and create_cv follow the same preview → confirm=true flow – never
+confirm without the user's OK. BOX API tokens can't delete CVs or create share links; send the user to https://box.developersbay.se/cvs
+for that. Only put things in a CV that
+the user told you or that are already in it; never invent experience, skills or levels. Use search_cv_catalog to find the exact
+skill/role/industry/language names BOX accepts. generate_cv_intro asks BOX's AI for an intro suggestion; it does not change the CV –
+show the suggestion and only save it as the description with update_cv if the user wants it.
 Setup: if a tool returns NO_TOKEN or AUTH (or the user wants to get started), call connect. It opens a small page on the user's
 computer where they create and paste their BOX token – the token never goes through the chat, so never ask for it in chat.
 Guide them briefly, then call connection_status with wait_seconds (e.g. 90) right away – it returns as soon as the token is saved,
@@ -36,6 +43,34 @@ const confirmProp = {
 };
 const reportIdProp = { type: 'string', description: 'Time report id. Only needed if a month has several reports (error MULTIPLE_REPORTS).' };
 const hoursDesc = 'Hours, e.g. 8, 7.5 or "7:30". Max 23:59 per day.';
+const cvIdProp = { type: 'string', description: 'CV id from list_cvs. Omit for the primary CV.' };
+const levelProp = { type: 'integer', minimum: 1, maximum: 5, description: '1 (basic) – 5 (expert).' };
+const hiddenProp = { type: 'boolean', description: 'Keep it in BOX but hide it from the CV.' };
+const namesProp = { type: 'array', items: { type: 'string' }, description: 'Names (or ids) to remove.' };
+const addRemoveProp = {
+  type: 'object',
+  properties: { add: { type: 'array', items: { type: 'string' }, description: 'Names or ids from search_cv_catalog.' }, remove: namesProp },
+  additionalProperties: false,
+};
+const itemsProp = (fields) => {
+  const item = {
+    from: { type: 'string', description: 'Start, YYYY-MM or YYYY-MM-DD.' },
+    to: { type: ['string', 'null'], description: 'End, YYYY-MM or YYYY-MM-DD. null = ongoing.' },
+    ongoing: { type: 'boolean' },
+    description: { type: 'string' },
+    hidden: hiddenProp,
+    ...fields,
+  };
+  return {
+    type: 'object',
+    properties: {
+      add: { type: 'array', items: { type: 'object', properties: item, required: ['from'], additionalProperties: false } },
+      update: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, ...item }, required: ['id'], additionalProperties: false }, description: 'Only the given fields change.' },
+      remove: { type: 'array', items: { type: 'string' }, description: 'Ids to remove.' },
+    },
+    additionalProperties: false,
+  };
+};
 
 export const TOOLS = [
   {
@@ -158,13 +193,117 @@ export const TOOLS = [
   {
     name: 'get_cv',
     title: 'Get CV',
-    description: 'Get a CV: title, description, roles, industries, skills with level, languages, experiences and qualifications (newest first). Items hidden from the CV are flagged hidden: true. Defaults to the primary CV.',
+    description: 'Get a CV: title, description, working term (years of experience), roles, industries, skills (level 1–5, wantWork), languages (level 1–5), contacts, experiences and qualifications (newest first, with ids for update_cv), shared links, reviews and the latest AI intro suggestion. Items hidden from the CV are flagged hidden: true. Defaults to the primary CV.',
     inputSchema: {
       type: 'object',
-      properties: { cv_id: { type: 'string', description: 'CV id from list_cvs. Omit for the primary CV.' } },
+      properties: { cv_id: cvIdProp },
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'search_cv_catalog',
+    title: 'Search CV catalog',
+    description: 'Look up the names BOX accepts for CV items: skills (needs search), roles, industries, languages or working_terms. Use it before update_cv when unsure of the exact name.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        catalog: { type: 'string', enum: CATALOGS },
+        search: { type: 'string', description: 'Text to search for. Required for skills.' },
+        language: { type: 'string', enum: ['sv', 'en'], description: 'roles/industries: only names in this language.' },
+      },
+      required: ['catalog'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: 'update_cv',
+    title: 'Update CV',
+    description: 'Change a CV. Only the fields in changes are touched; everything else stays as it is. Items are matched by name (skills, languages, roles, industries, contacts) or id (experiences, qualifications – ids from get_cv). Returns a preview unless confirm=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cv_id: cvIdProp,
+        changes: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: 'Name shown on the CV.' },
+            title: { type: 'string' },
+            description: { type: 'string', description: 'The intro/summary text.' },
+            primary: { type: 'boolean', enum: [true], description: 'Make this the primary CV.' },
+            use_profile_image: { type: 'boolean' },
+            language: { type: 'string', description: 'CV language code, e.g. "sv" or "en".' },
+            working_term: { type: ['string', 'null'], description: 'Years of experience bracket, e.g. "9-15" (search_cv_catalog working_terms), or null to clear.' },
+            skills: {
+              type: 'object',
+              properties: {
+                set: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, id: { type: 'string' }, level: levelProp, want_work: { type: 'boolean', description: 'Wants to work with this.' }, hidden: hiddenProp }, additionalProperties: false }, description: 'Add skills or change level/want_work/hidden of existing ones.' },
+                remove: namesProp,
+              },
+              additionalProperties: false,
+            },
+            languages: {
+              type: 'object',
+              properties: {
+                set: { type: 'array', items: { type: 'object', properties: { code: { type: 'string' }, name: { type: 'string' }, level: levelProp }, additionalProperties: false } },
+                remove: namesProp,
+              },
+              additionalProperties: false,
+            },
+            roles: addRemoveProp,
+            industries: addRemoveProp,
+            contacts: {
+              type: 'object',
+              properties: {
+                set: { type: 'array', items: { type: 'object', properties: { name: { type: 'string', description: 'e.g. linkedin, website, github' }, value: { type: 'string' } }, required: ['name', 'value'], additionalProperties: false } },
+                remove: namesProp,
+              },
+              additionalProperties: false,
+            },
+            experiences: itemsProp({ customer: { type: 'string' }, position: { type: 'string' }, technologies: { type: 'string' } }),
+            qualifications: itemsProp({ title: { type: 'string' } }),
+          },
+          additionalProperties: false,
+        },
+        confirm: confirmProp,
+      },
+      required: ['changes'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'create_cv',
+    title: 'Create CV',
+    description: 'Create a new CV, empty or as a copy of an existing one (e.g. to make an English version). Returns a preview unless confirm=true.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        language: { type: 'string', description: 'Language code of the new CV, e.g. "sv" or "en".' },
+        copy_from_cv_id: { type: 'string', description: 'Copy the content of this CV (id from list_cvs).' },
+        confirm: confirmProp,
+      },
+      required: ['language'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  {
+    name: 'generate_cv_intro',
+    title: 'Generate CV intro',
+    description: 'Ask BOX\'s AI to write an intro suggestion from the CV content. Does not change the CV. Waits up to wait_seconds for the result.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cv_id: cvIdProp,
+        instruction: { type: 'string', description: 'Optional wishes, e.g. "short, focus on backend".' },
+        language: { type: 'string', description: 'Language to write in, e.g. "Swedish". Defaults to the CV language.' },
+        wait_seconds: { type: 'integer', minimum: 0, maximum: MAX_WAIT_SECONDS, default: 60 },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
 ];
 
@@ -173,6 +312,7 @@ async function getClient() {
   return createClient({ token, url });
 }
 
+const PREVIEW_MESSAGE = 'Preview only – nothing saved. Show this to the user and call again with confirm=true to save.';
 async function write(client, changes, { onlyEmpty = false, reportId, confirm = false }) {
   const plans = changes.length ? await planChanges(client, changes, { onlyEmpty, reportId }) : [];
   const described = describePlans(plans);
@@ -246,6 +386,41 @@ export async function callTool(name, args = {}, { client } = {}) {
 
     case 'get_cv':
       return summarizeCv(await resolveCv(client, args.cv_id));
+
+    case 'search_cv_catalog':
+      return { catalog: args.catalog, results: await catalog(client, args.catalog, { search: args.search, language: args.language }) };
+
+    case 'update_cv': {
+      const cv = await resolveCv(client, args.cv_id);
+      const { input, diff } = await planCvUpdate(client, cv, args.changes || {});
+      const target = summarizeCvListItem(cv);
+      if (!diff.length) return { saved: false, message: 'Nothing to change – the CV already looks like that.', cv: target, changes: [] };
+      if (args.confirm !== true) return { saved: false, preview: true, message: PREVIEW_MESSAGE, cv: target, changes: diff };
+      const updated = await client.updateCv(cv.id, input);
+      return { saved: true, cv: summarizeCvListItem(updated), changes: diff, ...listWarnings(input, updated) };
+    }
+
+    case 'create_cv': {
+      const source = args.copy_from_cv_id ? summarizeCvListItem(await client.getCv(args.copy_from_cv_id)) : null;
+      const plan = { language: args.language, copyOf: source };
+      if (args.confirm !== true) return { saved: false, preview: true, message: PREVIEW_MESSAGE, create: plan };
+      const created = await createCv(client, { language: args.language, copyFrom: source?.id });
+      return { saved: true, cv: summarizeCvListItem(created) };
+    }
+
+    case 'generate_cv_intro': {
+      const cv = await resolveCv(client, args.cv_id);
+      const waitSeconds = Math.max(0, Math.min(MAX_WAIT_SECONDS, Number(args.wait_seconds ?? 60)));
+      const { status, suggestion } = await generateIntro(client, cv.id, { instruction: args.instruction, language: args.language, waitMs: waitSeconds * 1000 });
+      return {
+        cv: summarizeCvListItem(cv),
+        status,
+        suggestion,
+        message: status === 'done'
+          ? 'Show the suggestion. It is not saved – use update_cv with changes.description if the user wants it.'
+          : status === 'failed' ? 'BOX could not generate an intro.' : 'Still generating – call get_cv later and look at aiIntro.',
+      };
+    }
 
     default:
       throw new DevbayError('UNKNOWN_TOOL', `Unknown tool: ${name}`);

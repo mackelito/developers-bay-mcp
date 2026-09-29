@@ -28,14 +28,20 @@ export const UPDATE_TIME_REPORT = `mutation UpdateTimeReport($id: ID!, $input: U
 }`;
 
 const CV_FIELDS = `
-  id name title description primary
+  id name title description primary useProfileImage avatarPreview
+  aiIntroStatus aiIntroSuggestion
+  searchScore { value }
   language { code name }
-  skills { id name label pivot { level cvVisible } }
-  languages { code name pivot { level } }
-  workingRoles { id name }
-  industries { id name }
-  experiences { id startedAt endedAt ongoing customer position technologies description cvVisible }
-  qualifications { id startedAt endedAt ongoing title description cvVisible }
+  workingTerm { id name category }
+  skills { id name label type custom pivot { level cvVisible wantWork } }
+  languages { code name nameSv pivot { level } }
+  workingRoles { id name custom }
+  industries { id name custom }
+  contacts { id name value }
+  experiences { id startedAt startedAtFormat endedAt endedAtFormat ongoing customer position technologies description cvVisible }
+  qualifications { id startedAt startedAtFormat endedAt endedAtFormat ongoing title description cvVisible files { id title url } }
+  sharedPages { id url token expiredAt params createdAt }
+  reviews { id rate comment publish visibility creatorName context createdAt }
 `;
 
 export const GET_CURRENT_USER = `query GetCurrentUser { currentUser { id firstName lastName } }`;
@@ -47,6 +53,31 @@ export const GET_CVS = `query GetCvs($userId: ID!) {
 export const GET_CV = `query GetCv($id: ID) {
   cv(id: $id) { ${CV_FIELDS} }
 }`;
+
+export const CREATE_CV = `mutation CreateCv($input: UpdateCvInput!) {
+  createCv(input: $input) { ${CV_FIELDS} }
+}`;
+
+export const UPDATE_CV = `mutation UpdateCv($id: ID!, $input: UpdateCvInput!) {
+  updateCv(id: $id, input: $input) { ${CV_FIELDS} }
+}`;
+
+export const GENERATE_CV_INTRO = `mutation GenerateCvIntro($id: ID!, $instruction: String, $language: String) {
+  generateCvIntro(id: $id, instruction: $instruction, language: $language) { id aiIntroStatus aiIntroSuggestion }
+}`;
+
+export const GET_CV_INTRO = `query GetCvIntro($id: ID) {
+  cv(id: $id) { id aiIntroStatus aiIntroSuggestion }
+}`;
+
+// Catalogs to pick CV items from. Leave out language (don't send null) to get every language.
+export const FIND_SKILLS = `query FindSkills($search: String!, $limit: Int) {
+  findCompetenceSkills(search: $search, limit: $limit) { id name label type custom }
+}`;
+export const ALL_WORKING_ROLES = `query AllWorkingRoles($language: String) { allWorkingRoles(language: $language) { id name } }`;
+export const ALL_INDUSTRIES = `query AllIndustries($language: String) { industries(language: $language) { id name } }`;
+export const ALL_LANGUAGES = `query AllLanguages { languages { code name nameSv } }`;
+export const WORKING_TERMS = `query WorkingTerms { preferences(category: "working_term") { id name category } }`;
 
 import { DevbayError } from './core.js';
 
@@ -142,6 +173,44 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
       const data = await gql(GET_CV, { id: String(id) });
       if (!data.cv) throw new ApiError('NOT_FOUND', `CV ${id} not found`);
       return data.cv;
+    },
+
+    /** Only the fields in input are changed. A list field replaces the whole list, so always send it complete. */
+    async updateCv(id, input) {
+      return (await gql(UPDATE_CV, { id: String(id), input })).updateCv;
+    },
+
+    async createCv(input) {
+      return (await gql(CREATE_CV, { input })).createCv;
+    },
+
+    /** Starts generating an intro suggestion (async). Poll getCvIntro until aiIntroStatus is DONE or FAILED. */
+    async generateCvIntro(id, { instruction, language } = {}) {
+      return (await gql(GENERATE_CV_INTRO, { id: String(id), instruction: instruction ?? null, language: language ?? null })).generateCvIntro;
+    },
+
+    async getCvIntro(id) {
+      return (await gql(GET_CV_INTRO, { id: String(id) })).cv;
+    },
+
+    async findSkills(search, limit = 20) {
+      return (await gql(FIND_SKILLS, { search, limit })).findCompetenceSkills || [];
+    },
+
+    async workingRoles(language) {
+      return (await gql(ALL_WORKING_ROLES, language ? { language } : {})).allWorkingRoles || [];
+    },
+
+    async industries(language) {
+      return (await gql(ALL_INDUSTRIES, language ? { language } : {})).industries || [];
+    },
+
+    async languages() {
+      return (await gql(ALL_LANGUAGES)).languages || [];
+    },
+
+    async workingTerms() {
+      return (await gql(WORKING_TERMS)).preferences || [];
     },
   };
 }

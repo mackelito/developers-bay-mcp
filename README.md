@@ -1,6 +1,6 @@
 # developers-bay
 
-Report your hours and look up your CV in [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
+Report your hours and keep your CV up to date in [Developers Bay](https://developersbay.se) (BOX) from the terminal, or let your AI assistant do it. It works as a **CLI** and as an **MCP server** for Claude, Cursor and similar tools.
 
 ```
 $ developers-bay week
@@ -79,6 +79,13 @@ developers-bay fill 2026-08 --to-end   # a whole month
 developers-bay reports                 # list your time reports
 developers-bay cvs                     # list your CVs
 developers-bay cv                      # show your primary CV (or: developers-bay cv <id>)
+developers-bay cv set title "Senior developer"
+developers-bay cv skill Kotlin 4       # add a skill or change its level (1–5)
+developers-bay cv search skills react  # the names BOX accepts (also roles, industries, languages, working_terms)
+developers-bay cv update changes.json  # anything else, in the same JSON format as the update_cv MCP tool
+developers-bay cv new en --copy 2527   # a new CV, e.g. an English copy
+developers-bay cv primary 2527         # make a CV your primary one
+developers-bay cv intro "short"        # let BOX's AI suggest an intro (not saved)
 ```
 
 Before saving, developers-bay shows what will change and asks you to confirm. Other options:
@@ -113,7 +120,11 @@ Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednes
 | `fill_week` | Fills this or last week's workdays |
 | `fill_month` | Fills a month's workdays |
 | `list_cvs` | Lists your CVs (the primary one is flagged) |
-| `get_cv` | Shows a CV: roles, skills with level, languages, experiences and qualifications |
+| `get_cv` | Shows a CV: roles, industries, skills with level, languages, contacts, experiences, qualifications, share links and reviews |
+| `search_cv_catalog` | Looks up the skills, roles, industries, languages and years-of-experience options BOX accepts |
+| `update_cv` | Changes a CV: texts, primary, skills, languages, roles, industries, contacts, experiences, qualifications |
+| `create_cv` | Creates a CV, empty or as a copy of another one |
+| `generate_cv_intro` | Lets BOX's AI suggest an intro. The suggestion isn't saved unless you ask for it |
 
 The write tools only return a **preview** until they are called with `confirm: true`. The server's instructions tell the assistant to show you that preview and wait for your OK before saving.
 
@@ -130,6 +141,8 @@ The BOX API is GraphQL at `https://api.box.developersbay.se/api/v1/graphql` with
 1. `timeReports` lists your reports. developers-bay picks the one for the month you're working with.
 2. `timeReport(id)` fetches the daily entries.
 3. `updateTimeReport` sends **all** entries back with only your changed days modified. Other entries, including unspecified hours and different-rate entries, are left untouched.
+
+For CVs, `updateCv` only changes the fields it is sent, but a list it is sent (skills, experiences and so on) replaces the whole list. developers-bay therefore sends only the fields you change, and always sends a changed list in full with your change applied. BOX API tokens are not allowed to delete CVs or create share links. Do that in BOX.
 
 ## Development
 
