@@ -96,7 +96,8 @@ test('readers never see a half-written config', async () => {
     const seen = new Set();
     while (reading) {
       seen.add(await readConfig().then((c) => c.token, (err) => err.message));
-      await new Promise((r) => setTimeout(r, 1));
+      // Windows can't replace a file while it's open, so a reader that never lets go would starve the writer.
+      await new Promise((r) => setTimeout(r, process.platform === 'win32' ? 15 : 1));
     }
     return seen;
   })();

@@ -47,14 +47,14 @@ export async function writeConfig(config) {
   return path;
 }
 
-/** On Windows, replacing a file another process has open can fail briefly. */
+/** On Windows a file can't be replaced while someone has it open, so retry for up to about two seconds. */
 async function renameWithRetry(from, to) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await rename(from, to);
     } catch (err) {
-      if (attempt >= 10 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
-      await new Promise((r) => setTimeout(r, 10 * (attempt + 1)));
+      if (attempt >= 20 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+      await new Promise((r) => setTimeout(r, Math.min(10 * (attempt + 1), 100)));
     }
   }
 }
