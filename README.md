@@ -22,7 +22,7 @@ You need a BOX API token. You don't have to get it yourself first: once develope
 
 ### Claude Desktop, no terminal needed
 
-1. Download **[developers-bay.mcpb](https://github.com/mackelito/developers-bay/releases/latest/download/developers-bay.mcpb)**.
+1. Download **[developers-bay.mcpb](https://github.com/mackelito/developers-bay-mcp/releases/latest/download/developers-bay.mcpb)**.
 2. Double-click the file. Claude Desktop opens the installer.
 3. Click **Install**. You can leave the token field empty and let Claude guide you afterwards.
 
@@ -32,8 +32,8 @@ Claude Desktop stores the token in your system keychain. Nothing else to install
 
 This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
 
-- **Cowork:** download **[developers-bay.plugin](https://github.com/mackelito/developers-bay/releases/latest/download/developers-bay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
-- **Claude Code:** `/plugin marketplace add mackelito/developers-bay`, then `/plugin install developers-bay@developers-bay`.
+- **Cowork:** download **[developers-bay.plugin](https://github.com/mackelito/developers-bay-mcp/releases/latest/download/developers-bay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
+- **Claude Code:** `/plugin marketplace add mackelito/developers-bay-mcp`, then `/plugin install developers-bay@developers-bay`.
 
 After installing, run `/developers-bay:connect` (or just say *"connect Developers Bay"*) and Claude will guide you through setting up the token.
 
@@ -147,7 +147,7 @@ For CVs, `updateCv` only changes the fields it is sent, but a list it is sent (s
 ## Development
 
 ```sh
-git clone https://github.com/mackelito/developers-bay.git && cd developers-bay
+git clone https://github.com/mackelito/developers-bay-mcp.git && cd developers-bay-mcp
 npm link             # use your checkout as the global `developers-bay`
 npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fake GraphQL server
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/
