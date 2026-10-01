@@ -71,6 +71,8 @@ export async function startConnect({ openBrowser = true, onSaved } = {}) {
   function stop() {
     clearTimeout(timer);
     server.close();
+    // Node 18's close() leaves idle keep-alive sockets open, so the page could still be reached through them.
+    server.closeIdleConnections?.();
     if (active?.server === server) active = null;
   }
 
@@ -112,7 +114,8 @@ export async function waitForConnection({ timeoutMs = 0, intervalMs = 500 } = {}
   let seen = (await readConfig()).token;
   while (Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, Math.min(intervalMs, deadline - Date.now())));
-    const { token } = await readConfig();
+    // Something else may be editing the file right now; try again on the next tick.
+    const { token } = await readConfig().catch(() => ({}));
     if (token && token !== seen) {
       seen = token;
       const status = await connectionStatus();
@@ -139,6 +142,8 @@ function send(res, status, body) {
     'cache-control': 'no-store',
     'referrer-policy': 'same-origin',
     'x-frame-options': 'DENY',
+    // Single-use page: don't keep sockets around that would outlive it.
+    connection: 'close',
   });
   res.end(body);
 }
