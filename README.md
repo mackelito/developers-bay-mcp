@@ -40,29 +40,31 @@ After installing, run `/developers-bay:connect` (or just say *"connect Developer
 ### Claude Code, Cursor, Windsurf, and the terminal
 
 ```sh
-npx developers-bay setup
+npx @mackelito/developers-bay setup
 ```
 
 `setup` asks for your token, checks that it works, and adds developers-bay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
 
-To use the CLI a lot, install it globally instead: `npm install -g developers-bay && developers-bay setup`.
+To use the CLI a lot, install it globally instead: `npm install -g @mackelito/developers-bay && developers-bay setup`.
 
 <details>
 <summary>Manual setup</summary>
 
-Save your token with `npx developers-bay login`, or set `DEVELOPERS_BAY_TOKEN`. The token is stored in `~/.config/developers-bay/config.json` with mode `600`. Then add this to your client's MCP config:
+Save your token with `npx @mackelito/developers-bay login`, or set `DEVELOPERS_BAY_TOKEN`. The token is stored in `~/.config/developers-bay/config.json` with mode `600`. Then add this to your client's MCP config:
 
 ```json
 {
   "mcpServers": {
-    "developers-bay": { "command": "npx", "args": ["-y", "developers-bay", "mcp"] }
+    "developers-bay": { "command": "npx", "args": ["-y", "@mackelito/developers-bay", "mcp"] }
   }
 }
 ```
 
-For Claude Code: `claude mcp add --scope user developers-bay -- npx -y developers-bay mcp`
+For Claude Code: `claude mcp add --scope user developers-bay -- npx -y @mackelito/developers-bay mcp`
 
 </details>
+
+developers-bay is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.mackelito/developers-bay-mcp`, so clients that browse the registry can install it from there.
 
 ## Usage
 
@@ -153,7 +155,7 @@ npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fak
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/
 ```
 
-To release, bump `version` in package.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm and attaches the `.mcpb` file to a GitHub release. The `NPM_TOKEN` repo secret has to be set for this to work.
+To release, bump `version` in package.json and both `version` fields in server.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm, updates the MCP Registry entry and attaches the `.mcpb` file to a GitHub release. The `NPM_TOKEN` repo secret has to be set for this to work, and the repo has to be public (npm provenance and the registry need that).
 
 PRs are welcome.
 

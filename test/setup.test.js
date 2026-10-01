@@ -8,8 +8,8 @@ import { serverEntry, jsonClients, writeServerEntry, readServerEntry } from '../
 import { startFakeApi } from '../test-support/fake-api.js';
 
 test('serverEntry uses npx when run from the npx cache, else absolute paths', () => {
-  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/developers-bay/bin/developers-bay.js' });
-  assert.deepEqual(npx.args, ['-y', 'developers-bay', 'mcp']);
+  const npx = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/.npm/_npx/abc/node_modules/@mackelito/developers-bay/cli/developers-bay.js' });
+  assert.deepEqual(npx.args, ['-y', '@mackelito/developers-bay', 'mcp']);
   const local = serverEntry({ execPath: '/opt/node/bin/node', script: '/Users/x/Projects/developers-bay/bin/developers-bay.js' });
   assert.deepEqual(local, { command: '/opt/node/bin/node', args: ['/Users/x/Projects/developers-bay/bin/developers-bay.js', 'mcp'] });
 });

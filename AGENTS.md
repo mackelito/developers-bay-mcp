@@ -20,4 +20,5 @@ This file is for AI agents working **on** this repo, and for agents **using** th
 - `src/lib.js`: pure helpers (hours, dates, Swedish holidays, `buildUpdate`).
 - `src/api.js`: GraphQL client. `src/core.js`: shared time report logic for the CLI and MCP. `src/cv.js`: CV summaries, catalogs and edit planning. `cli/developers-bay.js`: the CLI.
 - `updateTimeReport` always gets **every** entry of the report back, with only the changed days modified. Don't send partial lists and don't send `supplierInvoiceNumber`, because both risk wiping data.
+- The npm package is `@mackelito/developers-bay` (the command is still `developers-bay`). When bumping the version, bump `server.json` too (both `version` fields); a test checks it, and the release workflow publishes it to the MCP Registry.
 - Run `npm test` before committing. The tests run against a fake API in `test-support/fake-api.js` and never touch the real BOX.
