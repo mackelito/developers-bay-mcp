@@ -32,10 +32,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mackelito/developers-bay.git"
+    "url": "git+https://github.com/mackelito/developers-bay-mcp.git"
   },
-  "homepage": "https://github.com/mackelito/developers-bay#readme",
+  "homepage": "https://github.com/mackelito/developers-bay-mcp#readme",
   "bugs": {
-    "url": "https://github.com/mackelito/developers-bay/issues"
+    "url": "https://github.com/mackelito/developers-bay-mcp/issues"
   }
 }
