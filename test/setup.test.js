@@ -16,7 +16,7 @@ test('serverEntry uses npx when run from the npx cache, else absolute paths', ()
 
 test('jsonClients knows where Claude Desktop lives per platform', () => {
   const mac = jsonClients({ home: '/Users/x', platform: 'darwin', env: {} }).find((c) => c.id === 'claude-desktop');
-  assert.equal(mac.file, '/Users/x/Library/Application Support/Claude/claude_desktop_config.json');
+  assert.match(mac.file, /^[\\/]Users[\\/]x[\\/]Library[\\/]Application Support[\\/]Claude[\\/]claude_desktop_config\.json$/);
   const win = jsonClients({ home: 'C:/Users/x', platform: 'win32', env: { APPDATA: 'C:/Users/x/AppData/Roaming' } }).find((c) => c.id === 'claude-desktop');
   assert.match(win.file, /AppData[\\/]Roaming[\\/]Claude[\\/]claude_desktop_config\.json$/);
 });

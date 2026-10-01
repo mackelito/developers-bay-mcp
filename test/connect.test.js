@@ -72,8 +72,8 @@ test('waitForConnection returns as soon as a token is saved, and times out other
 
   const started = Date.now();
   const waiting = waitForConnection({ timeoutMs: 5000, intervalMs: 50 });
-  setTimeout(async () => writeConfig({ ...(await readConfig()), token: 'late-token' }), 150);
-  const status = await waiting;
+  const saving = new Promise((r) => setTimeout(r, 150)).then(async () => writeConfig({ ...(await readConfig()), token: 'late-token' }));
+  const [status] = await Promise.all([waiting, saving]);
   assert.equal(status.connected, true);
   assert.equal(status.user, 'Test User');
   assert.ok(!status.timedOut);
@@ -83,6 +83,33 @@ test('waitForConnection returns as soon as a token is saved, and times out other
   const again = await waitForConnection({ timeoutMs: 5000 });
   assert.equal(again.connected, true);
   assert.equal(again.waitedSeconds, undefined);
+});
+
+test('readers never see a half-written config', async () => {
+  const { writeConfig, readConfig, configPath } = await import('../src/config.js');
+  const { readdirSync } = await import('node:fs');
+  const { dirname } = await import('node:path');
+  const big = { token: 'x'.repeat(200_000) };
+  await writeConfig({ token: 'a' });
+  let reading = true;
+  const reader = (async () => {
+    const seen = new Set();
+    while (reading) {
+      seen.add(await readConfig().then((c) => c.token, (err) => err.message));
+      // Windows can't replace a file while it's open, so a reader that never lets go would starve the writer.
+      await new Promise((r) => setTimeout(r, process.platform === 'win32' ? 15 : 1));
+    }
+    return seen;
+  })();
+  try {
+    for (let i = 0; i < 30; i++) await writeConfig(i % 2 ? { token: 'a' } : big);
+  } finally {
+    reading = false; // never leave the reader spinning, even if a write fails
+  }
+  // Windows may briefly refuse to open a file that is being replaced; that's not a half-written file.
+  const sharingError = (t) => /EPERM|EBUSY|EACCES/.test(t);
+  assert.deepEqual([...await reader].filter((t) => t !== 'a' && t !== big.token && !sharingError(t)), []);
+  assert.deepEqual(readdirSync(dirname(configPath())).filter((f) => f.endsWith('.tmp')), []);
 });
 
 test('config from before the rename (~/.config/devbay) and DEVBAY_TOKEN still work', async () => {
