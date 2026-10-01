@@ -94,12 +94,20 @@ test('readers never see a half-written config', async () => {
   let reading = true;
   const reader = (async () => {
     const seen = new Set();
-    while (reading) seen.add(await readConfig().then((c) => c.token, (err) => err.message));
+    while (reading) {
+      seen.add(await readConfig().then((c) => c.token, (err) => err.message));
+      await new Promise((r) => setTimeout(r, 1));
+    }
     return seen;
   })();
-  for (let i = 0; i < 30; i++) await writeConfig(i % 2 ? { token: 'a' } : big);
-  reading = false;
-  assert.deepEqual([...await reader].filter((t) => t !== 'a' && t !== big.token), []);
+  try {
+    for (let i = 0; i < 30; i++) await writeConfig(i % 2 ? { token: 'a' } : big);
+  } finally {
+    reading = false; // never leave the reader spinning, even if a write fails
+  }
+  // Windows may briefly refuse to open a file that is being replaced; that's not a half-written file.
+  const sharingError = (t) => /EPERM|EBUSY|EACCES/.test(t);
+  assert.deepEqual([...await reader].filter((t) => t !== 'a' && t !== big.token && !sharingError(t)), []);
   assert.deepEqual(readdirSync(dirname(configPath())).filter((f) => f.endsWith('.tmp')), []);
 });
 

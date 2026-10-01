@@ -53,8 +53,8 @@ async function renameWithRetry(from, to) {
     try {
       return await rename(from, to);
     } catch (err) {
-      if (attempt >= 5 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
-      await new Promise((r) => setTimeout(r, 20 * (attempt + 1)));
+      if (attempt >= 10 || !['EPERM', 'EACCES', 'EBUSY'].includes(err.code)) throw err;
+      await new Promise((r) => setTimeout(r, 10 * (attempt + 1)));
     }
   }
 }
