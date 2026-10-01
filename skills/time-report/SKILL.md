@@ -29,6 +29,8 @@ Run this when the user wants to get started, or when any tool returns `NO_TOKEN`
 ## Rules
 
 - The user is always personally responsible for the time report. The tools only save hours and never submit the report; the user submits it manually in [BOX](https://box.developersbay.se).
+- Each report has a `status`, `open` or `closed`. You can't close (submit) a month with the tools, on purpose: a month closed by mistake has to be reopened by Developers Bay. If the user asks to close or submit a month, give them the report's `url` so they can do it in BOX.
+- A closed month can't be changed (`REPORT_CLOSED`). Tell the user and link to `details.url`; only Developers Bay can reopen it.
 - Report only the hours the user asked for. Never make up hours or comments.
 - For a whole week, use `fill_week`, which fills only empty days and skips weekends and Swedish public holidays. Then use `set_hours` for the days that differ.
 - Mention it when a request touches a holiday or a weekend, and ask before filling one.

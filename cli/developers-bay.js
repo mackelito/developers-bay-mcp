@@ -245,7 +245,7 @@ async function reports() {
   const list = (await (await getClient()).listReports()).map(summarizeReportListItem);
   out(
     { reports: list },
-    list.length ? list.map((r) => `${r.id.padEnd(8)} ${r.month}  ${String(r.totalHours ?? 0).padStart(6)} h  ${r.user}`).join('\n') : 'No time reports found.',
+    list.length ? list.map((r) => `${r.id.padEnd(8)} ${r.month}  ${(r.status ?? '').padEnd(6)}  ${String(r.totalHours ?? 0).padStart(6)} h  ${r.user}`).join('\n') : 'No time reports found.',
   );
 }
 
@@ -432,7 +432,7 @@ function fail(err, asJson) {
 }
 
 function formatSummary(s) {
-  const lines = [`Time report ${s.id} · ${s.month} · ${s.user}`, ''];
+  const lines = [`Time report ${s.id} · ${s.month} · ${s.user}${s.status ? ` · ${s.status}` : ''}`, ''];
   for (const d of s.days) {
     if (d.weekend && d.hours === '00:00') continue;
     const hours = d.hours === '00:00' ? '    –' : d.hours;
@@ -443,6 +443,7 @@ function formatSummary(s) {
     lines.push(`  ${e.type.padEnd(14)}  ${e.hours}${e.usageFee ? ` @ ${e.usageFee}` : ''}${e.comment ? `  ${e.comment}` : ''}`);
   }
   lines.push('', `  Total: ${s.totalHours}`);
+  if (s.status === 'open') lines.push('', `  Close the month in BOX when it's final: ${s.url}`);
   return lines.join('\n');
 }
 

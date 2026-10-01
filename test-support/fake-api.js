@@ -1,13 +1,13 @@
 // A fake BOX GraphQL API for tests.
 import { createServer } from 'node:http';
 
-export function freshReport({ id = '500', month = '2026-09', days = 30 } = {}) {
+export function freshReport({ id = '500', month = '2026-09', days = 30, status = 1 } = {}) {
   const entries = [];
   for (let d = 1; d <= days; d++) {
     const date = `${month}-${String(d).padStart(2, '0')}`;
     entries.push({ id: `${id}-${d}`, timeReportId: id, type: 'common', date, hours: d === 1 ? '08:00' : '00:00', comment: null, usageFee: null });
   }
-  return { id, date: `${month}-01`, totalHours: 8, usage: { id: '1', firstName: 'Test', lastName: 'User' }, timeReportEntries: entries };
+  return { id, date: `${month}-01`, status, totalHours: 8, usage: { id: '1', firstName: 'Test', lastName: 'User' }, timeReportEntries: entries };
 }
 
 export function freshCvs() {

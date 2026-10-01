@@ -81,6 +81,27 @@ test('errors come back as isError with a code', async () => {
   assert.equal(unknown.error.code, -32602);
 });
 
+test('time reports have status and url; a closed month can\'t be changed', async () => {
+  const got = await call('get_time_report', { month: '2026-09' });
+  assert.equal(got.structuredContent.status, 'open');
+  assert.equal(got.structuredContent.url, 'https://box.developersbay.se/time-reports/500');
+
+  api.state.reports[0].status = 0;
+  const list = await call('list_time_reports', {});
+  assert.deepEqual(list.structuredContent.reports.map((r) => [r.id, r.status]), [['500', 'closed']]);
+  const res = await call('set_hours', { entries: [{ date: '2026-09-02', hours: 8 }] });
+  assert.equal(res.isError, true);
+  const { error } = JSON.parse(res.content[0].text);
+  assert.equal(error.code, 'REPORT_CLOSED');
+  assert.equal(error.details.url, 'https://box.developersbay.se/time-reports/500');
+  assert.equal(api.updates().length, 0);
+});
+
+test('instructions tell the assistant to link to BOX instead of closing a month', async () => {
+  const init = await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  assert.match(init.result.instructions, /can't close a month/);
+});
+
 test('list_cvs lists the current user\'s CVs', async () => {
   const res = await call('list_cvs', {});
   assert.equal(res.isError, false);

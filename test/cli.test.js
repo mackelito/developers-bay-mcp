@@ -106,6 +106,38 @@ test('several reports in a month → MULTIPLE_REPORTS with the options', async (
   assert.equal(JSON.parse(ok.stdout).id, '501');
 });
 
+test('reports and status show whether a month is open or closed, with a link to BOX', async () => {
+  api.state.reports.push(freshReport({ id: '400', month: '2026-08', status: 0 }));
+  const list = await run('reports');
+  assert.equal(list.code, 0, list.stderr);
+  assert.match(list.stdout, /500 +2026-09 {2}open /);
+  assert.match(list.stdout, /400 +2026-08 {2}closed/);
+
+  const open = await run('status', '2026-09');
+  assert.match(open.stdout, /Time report 500 · 2026-09 · Test User · open/);
+  assert.match(open.stdout, /Close the month in BOX when it's final: https:\/\/box\.developersbay\.se\/time-reports\/500/);
+  const closed = await run('status', '2026-08');
+  assert.match(closed.stdout, /· closed/);
+  assert.doesNotMatch(closed.stdout, /Close the month/);
+
+  const data = JSON.parse((await run('reports', '--json')).stdout);
+  assert.deepEqual(data.reports.map((r) => [r.id, r.status, r.url]), [
+    ['500', 'open', 'https://box.developersbay.se/time-reports/500'],
+    ['400', 'closed', 'https://box.developersbay.se/time-reports/400'],
+  ]);
+});
+
+test('writes to a closed month fail with REPORT_CLOSED and save nothing', async () => {
+  report().status = 0;
+  const r = await run('set', '2026-09-02', '8', '--yes');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /2026-09 is closed.*https:\/\/box\.developersbay\.se\/time-reports\/500/);
+  const j = JSON.parse((await run('fill', '2026-09', '--to-end', '--dry-run', '--json')).stdout);
+  assert.equal(j.error.code, 'REPORT_CLOSED');
+  assert.deepEqual(j.error.details, { reportId: '500', month: '2026-09', url: 'https://box.developersbay.se/time-reports/500' });
+  assert.equal(api.updates().length, 0);
+});
+
 test('session-start hook suggests connecting only when no token is configured', async () => {
   const hook = (env) => new Promise((resolve) => {
     execFile('node', ['cli/developers-bay.js', 'hook', 'session-start'], {
