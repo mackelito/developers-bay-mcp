@@ -16,6 +16,20 @@ export class DevbayError extends Error {
 /** Shown after every save: the tool only saves hours, the user submits the report in BOX. */
 export const DISCLAIMER = 'You are always personally responsible for your time report. developers-bay only saves hours – review the report and submit the final version manually in BOX: https://box.developersbay.se';
 
+export const BOX_URL = 'https://box.developersbay.se';
+
+/** BOX page for a time report. The month is closed (submitted) there, never through the API. */
+export function reportUrl(id) {
+  return `${BOX_URL}/time-reports/${id}`;
+}
+
+/** BOX's timeReportStatus: 0 = closed, 1 = open. */
+export function reportStatus(r) {
+  if (r?.status === 0) return 'closed';
+  if (r?.status === 1) return 'open';
+  return null;
+}
+
 export function errorToJSON(err) {
   return { error: { code: err.code || 'ERROR', message: err.message, ...(err.details ? { details: err.details } : {}) } };
 }
@@ -25,7 +39,9 @@ export function userName(r) {
 }
 
 export function summarizeReportListItem(r) {
-  return { id: String(r.id), month: String(r.date).slice(0, 7), date: r.date, totalHours: r.totalHours, user: userName(r) };
+  return {
+    id: String(r.id), month: String(r.date).slice(0, 7), date: r.date, status: reportStatus(r), totalHours: r.totalHours, user: userName(r), url: reportUrl(r.id),
+  };
 }
 
 /** Find the report id for a month, or fail with NO_REPORT / MULTIPLE_REPORTS. */
@@ -69,6 +85,8 @@ export function summarizeReport(report, { today = toISODate(new Date()), holiday
   return {
     id: String(report.id),
     month: String(report.date).slice(0, 7),
+    status: reportStatus(report),
+    url: reportUrl(report.id),
     user: userName(report),
     totalHours: formatHours(total),
     missingWorkdays,
@@ -107,6 +125,12 @@ export async function planChanges(client, changes, { onlyEmpty = false, reportId
   const plans = [];
   for (const [ym, monthChanges] of byMonth) {
     const report = await client.getReport(await resolveReportId(client, ym, reportId));
+    if (reportStatus(report) === 'closed') {
+      const url = reportUrl(report.id);
+      throw new DevbayError('REPORT_CLOSED', `The time report for ${ym} is closed and can't be changed. Only Developers Bay can reopen it: ${url}`, {
+        reportId: String(report.id), month: ym, url,
+      });
+    }
     let relevant = monthChanges;
     if (onlyEmpty) {
       const current = new Map(

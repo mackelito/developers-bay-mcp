@@ -14,7 +14,7 @@ Save? [y/N] y
 
 > Unofficial. This project has no affiliation with Developers Bay. It uses the public GraphQL API documented in BOX under **API → API, update Time Report**.
 
-> **You are always personally responsible for your time report.** developers-bay (and any AI assistant using it) only saves hours in the report. It never submits it. Review the report and submit the final version manually in [BOX](https://box.developersbay.se).
+> **You are always personally responsible for your time report.** developers-bay (and any AI assistant using it) only saves hours in the report. It never submits it. Review the report and submit the final version manually in [BOX](https://box.developersbay.se). You can see whether a month is open or closed, but closing it is only done in BOX, since a month closed by mistake has to be reopened by Developers Bay.
 
 ## Install
 
@@ -67,7 +67,7 @@ For Claude Code: `claude mcp add --scope user developers-bay -- npx -y developer
 ## Usage
 
 ```sh
-developers-bay status                  # this month's hours (missing days are marked)
+developers-bay status                  # this month's hours (missing days are marked), open/closed and a link to BOX
 developers-bay status 2026-08          # another month
 developers-bay set today 8             # today 8h
 developers-bay set yesterday 7:30 "Workshop"
@@ -76,7 +76,7 @@ developers-bay week                    # 8h on every empty workday this week
 developers-bay week 7.5 --last         # last week, 7.5h/day
 developers-bay fill                    # 8h on every empty workday this month up to today
 developers-bay fill 2026-08 --to-end   # a whole month
-developers-bay reports                 # list your time reports
+developers-bay reports                 # list your time reports and whether they are open or closed
 developers-bay cvs                     # list your CVs
 developers-bay cv                      # show your primary CV (or: developers-bay cv <id>)
 developers-bay cv set title "Senior developer"
@@ -114,8 +114,8 @@ Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednes
 | --- | --- |
 | `connect` | Guided setup: opens a local page where you paste your BOX token |
 | `connection_status` | Checks that the token works (never returns it). With `wait_seconds`, waits until the token has been saved on the connect page |
-| `list_time_reports` | Lists your reports |
-| `get_time_report` | Shows a month: every day, holidays, total and `missingWorkdays` |
+| `list_time_reports` | Lists your reports with status (`open`/`closed`) and a link to each in BOX |
+| `get_time_report` | Shows a month: status, link to BOX, every day, holidays, total and `missingWorkdays` |
 | `set_hours` | Sets hours and comments for specific days |
 | `fill_week` | Fills this or last week's workdays |
 | `fill_month` | Fills a month's workdays |
@@ -132,7 +132,7 @@ The write tools only return a **preview** until they are called with `confirm: t
 
 Every command accepts `--json`, which prints structured output on stdout. Errors look like `{"error": {"code": "...", "message": "...", "details": ...}}` and exit with code 1. With `--json`, write commands need either `--yes` (save) or `--dry-run` (preview). Without one of them you get `CONFIRMATION_REQUIRED` together with the preview.
 
-These are the error codes: `NO_TOKEN`, `AUTH`, `NETWORK`, `API`, `NOT_FOUND`, `NO_REPORT`, `MULTIPLE_REPORTS` (the `details.reports` field lists the ids to choose from), `INVALID_CHANGE`, `CONFIRMATION_REQUIRED` and `USAGE`.
+These are the error codes: `NO_TOKEN`, `AUTH`, `NETWORK`, `API`, `NOT_FOUND`, `NO_REPORT`, `MULTIPLE_REPORTS` (the `details.reports` field lists the ids to choose from), `INVALID_CHANGE`, `REPORT_CLOSED` (the month is closed; `details.url` links to it in BOX), `CONFIRMATION_REQUIRED` and `USAGE`.
 
 ## How it works
 

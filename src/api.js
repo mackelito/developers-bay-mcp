@@ -6,6 +6,7 @@ export const DEFAULT_API_URL = 'https://api.box.developersbay.se/api/v1/graphql'
 const REPORT_FIELDS = `
   id
   date
+  status
   totalHours
   usage { ... on User { id firstName lastName } }
   timeReportEntries { id timeReportId usageFee type date hours comment }
@@ -14,7 +15,7 @@ const REPORT_FIELDS = `
 export const GET_TIME_REPORTS = `query GetTimeReports($first: Int!, $page: Int, $orderBy: [GetTimeReportsOrderByClause], $filters: GetTimeReportFilters) {
   timeReports(first: $first, page: $page, orderBy: $orderBy, filters: $filters) {
     totalCount
-    edges { node { id date totalHours usage { ... on User { id firstName lastName } } } }
+    edges { node { id date status totalHours usage { ... on User { id firstName lastName } } } }
     pageInfo { currentPage hasPreviousPage hasNextPage }
   }
 }`;

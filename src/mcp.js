@@ -24,6 +24,9 @@ only preview changes unless confirm=true – show the preview to the user and ge
 Weekends and Swedish public holidays are skipped by fill tools. Never report hours the user hasn't asked for.
 The user is always personally responsible for their time report. These tools only save hours; they never submit the report.
 After saving, remind the user to review the report and submit the final version manually in BOX, with a link to https://box.developersbay.se (see the notice field).
+Each report has a status: "open" or "closed" (submitted, locked). You can read it, but these tools can't close a month on purpose –
+a month closed by mistake has to be reopened by Developers Bay. If the user asks to close/submit a month, give them the report's url (BOX page)
+so they can do it themselves. A closed report can't be changed (error REPORT_CLOSED, with the url in details).
 CVs: list_cvs and get_cv read the user's CV(s) in BOX. update_cv and create_cv follow the same preview → confirm=true flow – never
 confirm without the user's OK. BOX API tokens can't delete CVs or create share links; send the user to https://box.developersbay.se/cvs
 for that. Only put things in a CV that
@@ -100,14 +103,14 @@ export const TOOLS = [
   {
     name: 'list_time_reports',
     title: 'List time reports',
-    description: 'List the user\'s Developers Bay time reports (one per month and assignment), newest first.',
+    description: 'List the user\'s Developers Bay time reports (one per month and assignment), newest first, with status "open" or "closed" and the url of each report in BOX.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: true },
   },
   {
     name: 'get_time_report',
     title: 'Get time report',
-    description: 'Get a month\'s time report: hours and comment for every day, weekend/holiday flags, total, and workdays up to today that have no hours (missingWorkdays).',
+    description: 'Get a month\'s time report: status ("open" or "closed"), url in BOX, hours and comment for every day, weekend/holiday flags, total, and workdays up to today that have no hours (missingWorkdays). To close (submit) a month, give the user the url – these tools can\'t close it.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -325,7 +328,7 @@ async function write(client, changes, { onlyEmpty = false, reportId, confirm = f
     saved: true,
     notice: DISCLAIMER,
     reports: described,
-    totals: saved.map((r) => summarizeReport(r)).map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours })),
+    totals: saved.map((r) => summarizeReport(r)).map((s) => ({ reportId: s.id, month: s.month, totalHours: s.totalHours, url: s.url })),
   };
 }
 
