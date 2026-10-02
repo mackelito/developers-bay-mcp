@@ -15,9 +15,11 @@ jobs:
     timeout-minutes: 10
     strategy:
       fail-fast: false
+      # PRs only run Ubuntu + Node 22. The full matrix runs on main, since
+      # macOS minutes count 10x and Windows 2x.
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [18, 22]
+        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        node: ${{ github.event_name == 'pull_request' && fromJSON('[22]') || fromJSON('[18, 22]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
