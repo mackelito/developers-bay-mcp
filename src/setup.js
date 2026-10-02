@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const SERVER_NAME = 'developers-bay';
+const PACKAGE_NAME = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).name;
 const LEGACY_SERVER_NAME = 'devbay'; // name before the rename; removed when we add the new one
 
 /**
@@ -18,7 +19,7 @@ export function serverEntry({ execPath = process.execPath, script = fileURLToPat
   const viaNpx = /[\\/]_npx[\\/]/.test(script);
   if (viaNpx) {
     const npx = join(dirname(execPath), process.platform === 'win32' ? 'npx.cmd' : 'npx');
-    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', 'developers-bay', 'mcp'] };
+    return { command: existsSync(npx) ? npx : 'npx', args: ['-y', PACKAGE_NAME, 'mcp'] };
   }
   return { command: execPath, args: [script, 'mcp'] };
 }

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mackelito/developers-bay-mcp",
+  "title": "Developers Bay (unofficial)",
+  "description": "Unofficial, not affiliated with Developers Bay. Report hours and edit your CV in BOX.",
+  "repository": {
+    "url": "https://github.com/mackelito/developers-bay-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@mackelito/developers-bay",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "DEVELOPERS_BAY_TOKEN",
+          "description": "BOX API token (My Profile → Access tokens). Optional: without it, ask the assistant to connect and paste the token on a local page instead.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
