@@ -108,7 +108,10 @@ export async function startFakeApi() {
     } else if (query.includes('cv(')) {
       data = { cv: state.cvs.find((c) => c.id === variables.id) || null };
     } else if (query.includes('timeReports(')) {
-      data = { timeReports: { totalCount: state.reports.length, edges: state.reports.map((node) => ({ node })), pageInfo: { currentPage: 1, hasNextPage: false, hasPreviousPage: false } } };
+      const sorted = [...state.reports].sort((a, b) => b.date.localeCompare(a.date));
+      const { first = 50, page = 1 } = variables;
+      const nodes = sorted.slice((page - 1) * first, page * first);
+      data = { timeReports: { totalCount: sorted.length, edges: nodes.map((node) => ({ node })), pageInfo: { currentPage: page, hasNextPage: page * first < sorted.length, hasPreviousPage: page > 1 } } };
     } else if (query.includes('updateTimeReport')) {
       const report = state.reports.find((r) => r.id === variables.id);
       for (const e of variables.input.timeReportEntries) Object.assign(report.timeReportEntries.find((x) => x.id === e.id), e);

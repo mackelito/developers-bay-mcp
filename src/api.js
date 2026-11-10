@@ -124,20 +124,26 @@ export function createClient({ token, url = DEFAULT_API_URL, fetchImpl = globalT
   return {
     gql,
 
-    /** All time reports (newest first). */
-    async listReports({ max = 200 } = {}) {
+    /**
+     * Time reports, newest first. Fetches at most `max` reports. With `since` ("YYYY-MM-DD"),
+     * stops paging once a page reaches reports older than that date, since nothing after it can match.
+     */
+    async listReports({ max = 200, since } = {}) {
       const out = [];
+      const first = Math.min(50, max);
       for (let page = 1; out.length < max; page++) {
         const data = await gql(GET_TIME_REPORTS, {
-          first: 50,
+          first,
           page,
           orderBy: [{ column: 'DATE', order: 'DESC' }],
         });
         const conn = data.timeReports;
-        out.push(...conn.edges.map((e) => e.node));
+        const nodes = conn.edges.map((e) => e.node);
+        out.push(...nodes);
         if (!conn.pageInfo?.hasNextPage) break;
+        if (since && nodes.length && String(nodes[nodes.length - 1].date) < since) break;
       }
-      return out;
+      return out.slice(0, max);
     },
 
     async getReport(id) {

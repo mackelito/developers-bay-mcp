@@ -47,7 +47,7 @@ export function summarizeReportListItem(r) {
 /** Find the report id for a month, or fail with NO_REPORT / MULTIPLE_REPORTS. */
 export async function resolveReportId(client, ym, reportId) {
   if (reportId) return String(reportId);
-  const list = (await client.listReports()).filter((r) => String(r.date).startsWith(ym));
+  const list = (await client.listReports({ since: `${ym}-01` })).filter((r) => String(r.date).startsWith(ym));
   if (!list.length) {
     throw new DevbayError('NO_REPORT', `No time report found for ${ym}. Reports are created by Developers Bay when an assignment is active.`);
   }
