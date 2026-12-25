@@ -18,32 +18,61 @@ Save? [y/N] y
 
 ## Install
 
-You need a BOX API token. You don't have to get it yourself first: once developers-bay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer and walks you through creating the token and pasting it there. The token never goes through the chat. If you prefer, you can create one yourself under **My Profile → Access tokens → Create token**. Tokens are valid for one year.
+### Which one should I pick?
+
+| Where do you use Claude? | Do this | Time |
+| --- | --- | --- |
+| **Claude Desktop** (Mac or Windows app) | [Claude Desktop](#claude-desktop-no-terminal-needed): download one file and double-click it | 2 min |
+| **Claude Cowork** | [Plugin](#claude-cowork--claude-code-plugin) | 2 min |
+| **Claude Code** in your terminal, **Cursor** or **Windsurf** | [One command](#claude-code-cursor-windsurf-and-the-terminal) | 2 min |
+| **Claude Code on the web** (claude.ai/code, cloud sessions in the app) | [Cloud sessions](#claude-code-cloud-sessions-claudeaicode) | 5 min |
+| The ordinary chat at claude.ai or in the mobile app | Not supported yet. Use one of the above. | |
+
+You can install it in several places. Each place needs your token once.
+
+### Your BOX token
+
+Every route needs a BOX API token. It is personal, it is valid for one year, and it is shown only once when you create it.
+
+1. Open **[your BOX profile](https://box.developersbay.se/profile)** and scroll down to **Access tokens**.
+2. Click **Create token** and copy it right away.
+
+On your own computer you don't have to do this first: once developers-bay is installed, tell Claude *"connect Developers Bay"*. Claude opens a small page on your computer, links you to the right place in BOX and lets you paste the token there.
+
+**Never paste the token into a chat.** If you do by mistake, delete it in BOX and create a new one.
 
 ### Claude Desktop, no terminal needed
 
-1. Download **[developers-bay.mcpb](https://github.com/mackelito/developers-bay-mcp/releases/latest/download/developers-bay.mcpb)**.
+1. Download **[developers-bay.mcpb](https://github.com/mackelito/developers-bay-mcp/releases/latest/download/developers-bay.mcpb)**. Don't have Claude Desktop? [Download it here](https://claude.ai/download).
 2. Double-click the file. Claude Desktop opens the installer.
-3. Click **Install**. You can leave the token field empty and let Claude guide you afterwards.
+3. Click **Install**. Leave the token field empty if you don't have a token yet.
+4. Start a new chat and say *"connect Developers Bay"*. Claude guides you through the token.
+5. Test it: *"Which days am I missing this month?"*
 
 Claude Desktop stores the token in your system keychain. Nothing else to install, since Node.js comes with Claude Desktop.
 
 ### Claude Cowork / Claude Code plugin
 
-This plugin adds the MCP tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
+The plugin adds the tools and a skill that teaches Claude the workflow: check the report first, show a preview, and save only after you approve.
 
 - **Cowork:** download **[developers-bay.plugin](https://github.com/mackelito/developers-bay-mcp/releases/latest/download/developers-bay.plugin)** and open it in Cowork, or add it under **Customize → Plugins**.
-- **Claude Code:** `/plugin marketplace add mackelito/developers-bay-mcp`, then `/plugin install developers-bay@developers-bay`.
+- **Claude Code:** run these two commands inside Claude Code:
+  ```
+  /plugin marketplace add mackelito/developers-bay-mcp
+  /plugin install developers-bay@developers-bay
+  ```
 
-After installing, run `/developers-bay:connect` (or just say *"connect Developers Bay"*) and Claude will guide you through setting up the token.
+Then run `/developers-bay:connect` (or say *"connect Developers Bay"*) and Claude guides you through the token.
 
 ### Claude Code, Cursor, Windsurf, and the terminal
+
+You need [Node.js 18 or later](https://nodejs.org/en/download). Check with `node -v`. Then run:
 
 ```sh
 npx @mackelito/developers-bay setup
 ```
 
-`setup` asks for your token, checks that it works, and adds developers-bay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Requires Node.js 18 or later.
+`setup` asks for your token, checks that it works, and adds developers-bay to every AI client it finds: Claude Desktop, Claude Code, Cursor and Windsurf. It asks before changing each one and saves a `.bak` of every config file it edits. Restart the AI client afterwards.
 
 To use the CLI a lot, install it globally instead: `npm install -g @mackelito/developers-bay && developers-bay setup`.
 
@@ -63,6 +92,48 @@ Save your token with `npx @mackelito/developers-bay login`, or set `DEVELOPERS_B
 For Claude Code: `claude mcp add --scope user developers-bay -- npx -y @mackelito/developers-bay mcp`
 
 </details>
+
+### Claude Code cloud sessions (claude.ai/code)
+
+Cloud sessions run on a fresh machine every time, so nothing from your own computer is there. Instead you save your token in your **cloud environment**, once, and Claude runs developers-bay with `npx` in every session that uses that environment. The `claude mcp add` and `setup` commands above don't reach cloud sessions.
+
+1. Create a token in [your BOX profile](#your-box-token).
+2. Open **[your cloud environments](https://claude.ai/settings/claude-code#cloud-environments)** (or, at [claude.ai/code](https://claude.ai/code), open the environment menu). Hover over the environment you use and click its **settings icon**.
+3. Save the token in **one** of these two ways:
+
+   **A. Network secret (recommended).** The token is stored outside the session, and Claude's commands can't read it.
+   1. Select **Network secrets → Add secret**. Keep the type **Bearer**.
+   2. Host: `api.box.developersbay.se`
+   3. Header `Authorization`, prefix `Bearer`, and paste your token as the **Value**. Click **Add**.
+   4. Then select **Environment variables** and add these two lines. The first is a placeholder, not your token: developers-bay needs some value to start, and the network secret replaces it on the way out.
+      ```
+      DEVELOPERS_BAY_TOKEN=placeholder
+      NODE_USE_ENV_PROXY=1
+      ```
+   5. Click **Save changes**.
+
+   Network secrets need a paid Claude plan and an environment of your own. A shared company environment can only get one from an admin. If you can't add one, use B.
+
+   **B. Environment variable.** Simpler, but anyone who uses the same environment can read the token. Only do this in an environment that is yours alone.
+   1. Select **Environment variables** and add one line with your token:
+      ```
+      DEVELOPERS_BAY_TOKEN=your-token-here
+      ```
+   2. Click **Save changes**.
+
+4. Start a **new** session in that environment (a session that is already running doesn't see the change) and say:
+
+   > Run `npx -y @mackelito/developers-bay status` and show me which days I'm missing this month.
+
+   Claude runs the CLI directly. To save hours it first shows you a preview (`--dry-run`), and saves with `--yes` once you say OK. See [Usage](#usage) for all commands.
+
+If you get `AUTH`, the token is wrong or expired: create a new one in BOX and replace it in the environment. If you get `NO_TOKEN`, the environment variable is missing, or the session was started before you saved it.
+
+> Route A follows the cloud environment documentation but hasn't been tested end to end with BOX yet. If it fails, please open an issue, and use B in the meantime.
+
+### The ordinary chat at claude.ai and in the mobile app
+
+Not supported yet. The ordinary chat can only use tools that are hosted on the internet, and developers-bay runs on your own computer or in a cloud session. Use Claude Desktop, Cowork or Claude Code instead.
 
 developers-bay is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.mackelito/developers-bay-mcp`, so clients that browse the registry can install it from there.
 
@@ -108,7 +179,7 @@ Before saving, developers-bay shows what will change and asks you to confirm. Ot
 
 ## Use with AI assistants (MCP)
 
-developers-bay is a local MCP server that runs over stdio. Nothing is hosted: your AI client starts it on your own machine, and your token never leaves that machine. The install instructions above cover setup.
+developers-bay is a local MCP server that runs over stdio. Nothing is hosted: your AI client starts it on your own machine (or, in a cloud session, on that session's machine), and your token goes only to BOX. The install instructions above cover setup.
 
 Then just ask, for example: *"Report 8h per day this week, but only 6h on Wednesday with the comment 'dentist'"* or *"Which days am I missing in September?"*
 
