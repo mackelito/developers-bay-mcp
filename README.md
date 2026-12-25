@@ -155,7 +155,7 @@ npm test             # unit and end-to-end tests (CLI, MCP, setup) against a fak
 npm run build        # build the Desktop Extension (.mcpb) and the plugin (.plugin) into dist/
 ```
 
-To release, bump `version` in package.json and both `version` fields in server.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm, updates the MCP Registry entry and attaches the `.mcpb` file to a GitHub release. npm publishing uses trusted publishing, so no npm token is stored anywhere: the package's settings on npmjs.com name this repo and `release.yml` as its trusted publisher. The repo has to be public (npm provenance and the registry need that).
+To release, bump `version` in package.json and both `version` fields in server.json, commit, then `git tag v0.2.0 && git push --tags`. The release workflow publishes to npm, updates the MCP Registry entry and attaches the `.mcpb` file to a GitHub release. npm publishing uses trusted publishing with staged releases, so no npm token is stored anywhere: the package's settings on npmjs.com name this repo and `release.yml` as its trusted publisher, allowed to stage only. The workflow stages the version and waits; approve it with 2FA under Staged Packages on npmjs.com, and the job then updates the MCP Registry and creates the GitHub release. The repo has to be public (npm provenance and the registry need that).
 
 PRs are welcome.
 
