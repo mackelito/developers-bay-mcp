@@ -1,7 +1,7 @@
 {
   "name": "@mackelito/developers-bay",
   "mcpName": "io.github.mackelito/developers-bay-mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Unofficial CLI and MCP server for time reporting and CVs in Developers Bay (BOX)",
   "type": "module",
   "bin": {

@@ -1,5 +1,6 @@
 # Push a tag like v0.2.0 (after bumping package.json and server.json) to:
-#  - publish to npm (needs the NPM_TOKEN repo secret)
+#  - stage the npm release with trusted publishing (GitHub OIDC, no token). Approve it with 2FA under
+#    npmjs.com > Staged Packages; the job waits for that (up to ~50 min) before the next steps
 #  - publish the entry in the MCP Registry (io.github.mackelito/developers-bay-mcp, signs in with GitHub OIDC)
 #  - create a GitHub release with the Claude Desktop Extension (.mcpb) and Claude plugin (.plugin) attached
 name: Release
@@ -12,23 +13,32 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
+      # Staged publishing needs npm 11.15.0 or later.
+      - run: npm install -g npm@latest
       - name: Check tag matches package.json and server.json
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           test "v$(node -p "require('./server.json').version")" = "$GITHUB_REF_NAME"
       - run: npm test
       - run: npm run build
-      - name: Publish to npm
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Stage the npm release
+        run: npm stage publish --access public --provenance
+      - name: Wait for the staged release to be approved on npmjs.com
+        run: |
+          spec="$(node -p "require('./package.json').name")@${GITHUB_REF_NAME#v}"
+          echo "Approve $spec with 2FA at https://www.npmjs.com/settings/mackelito/staged-packages"
+          for i in $(seq 1 100); do
+            if npm view "$spec" version >/dev/null 2>&1; then echo "$spec is live"; exit 0; fi
+            sleep 30
+          done
+          echo "$spec was not approved in time. Approve it, then re-run this job's failed steps."; exit 1
       # After npm: the registry checks that the published package has a matching mcpName.
       - name: Publish to the MCP Registry
         run: |
